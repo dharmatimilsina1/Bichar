@@ -2006,54 +2006,74 @@ class _IdentityPageState extends State<IdentityPage> {
 
   // PICK PROFILE PHOTO
 
-  Future<void> pickProfilePhoto() async {
-    final user = FirebaseAuth.instance.currentUser;
-    if (user == null || isPickingPhoto) return;
+  
+Future<void> pickProfilePhoto() async {
+  final user = FirebaseAuth.instance.currentUser;
+  if (user == null || isPickingPhoto) return;
 
-    setState(() {
-      isPickingPhoto = true;
-    });
+  setState(() {
+    isPickingPhoto = true;
+  });
 
-    try {
-      final image = await picker.pickImage(
-        source: ImageSource.gallery,
-        imageQuality: 85,
-      );
+  try {
+    final image = await picker.pickImage(
+      source: ImageSource.gallery,
+      imageQuality: 60,
+      maxWidth: 512,
+      maxHeight: 512,
+    );
 
-      if (image == null) return;
+    if (image == null) return;
 
-      final directory = await getApplicationDocumentsDirectory();
+    final directory = await getApplicationDocumentsDirectory();
 
-      final photoPath =
-          '${directory.path}/profile_${user.uid}.jpg';
+    final photoPath =
+        '${directory.path}/profile_${user.uid}.jpg';
 
-      await File(image.path).copy(photoPath);
+    await File(image.path).copy(photoPath);
 
-if (!mounted) return;
+    final photoBytes = await File(photoPath).readAsBytes();
 
-setState(() {});
+    if (photoBytes.length > 500 * 1024) {
+      throw Exception('Photo size is too large');
+    }
 
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('प्रोफाइल फोटो सुरक्षित भयो'),
-        ),
-      );
-    } catch (e) {
-      if (!mounted) return;
+    final photoBase64 = base64Encode(photoBytes);
 
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('फोटो राख्न सकिएन'),
-        ),
-      );
-    } finally {
-      if (mounted) {
-        setState(() {
-          isPickingPhoto = false;
-        });
-      }
+    await FirebaseFirestore.instance
+        .collection('publicProfiles')
+        .doc(user.uid)
+        .set({
+      'uid': user.uid,
+      'photoBase64': photoBase64,
+    }, SetOptions(merge: true));
+
+    if (!mounted) return;
+
+    setState(() {});
+
+    ScaffoldMessenger.of(context).showSnackBar(
+      const SnackBar(
+        content: Text('प्रोफाइल फोटो सुरक्षित भयो'),
+      ),
+    );
+  } catch (e) {
+    if (!mounted) return;
+
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text('फोटो सुरक्षित गर्न सकिएन: $e'),
+      ),
+    );
+  } finally {
+    if (mounted) {
+      setState(() {
+        isPickingPhoto = false;
+      });
     }
   }
+}
+    
 
   // EDIT ABOUT ME
 
