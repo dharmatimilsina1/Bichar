@@ -1625,30 +1625,48 @@ Expanded(
                               CrossAxisAlignment.start,
                           children: [
                             StreamBuilder<DocumentSnapshot<Map<String, dynamic>>>(
-  stream: FirebaseFirestore.instance
-      .collection('publicProfiles')
-      .doc(opinionData['uid']?.toString() ?? '')
-      .snapshots(),
-  builder: (context, snapshot) {
-    final photoUrl = snapshot.data?.data()?['photoUrl']
-        ?.toString() ?? '';
+  
+stream: FirebaseFirestore.instance
+    .collection('publicProfiles')
+    .doc(opinionData['uid']?.toString() ?? '')
+    .snapshots(),
+builder: (context, snapshot) {
+  final profileData = snapshot.data?.data();
 
-    return CircleAvatar(
-      radius: 15,
-      backgroundColor: const Color(0xFFFFDAD6),
-      backgroundImage: photoUrl.isNotEmpty
-          ? NetworkImage(photoUrl)
-          : null,
-      child: photoUrl.isEmpty
-          ? const Icon(
-              Icons.person,
-              size: 17,
-              color: Colors.brown,
-            )
-          : null,
-    );
-  },
-),
+  final photoUrl =
+      profileData?['photoUrl']?.toString() ?? '';
+
+  final photoBase64 =
+      profileData?['photoBase64']?.toString() ?? '';
+
+  ImageProvider? profileImage;
+
+  if (photoBase64.isNotEmpty) {
+    try {
+      profileImage = MemoryImage(
+        base64Decode(photoBase64),
+      );
+    } catch (_) {
+      profileImage = null;
+    }
+  } else if (photoUrl.isNotEmpty) {
+    profileImage = NetworkImage(photoUrl);
+  }
+
+  return CircleAvatar(
+    radius: 15,
+    backgroundColor: const Color(0xFFFFDAD6),
+    backgroundImage: profileImage,
+    child: profileImage == null
+        ? const Icon(
+            Icons.person,
+            size: 17,
+            color: Colors.brown,
+          )
+        : null,
+  );
+},
+                                
 
                             const SizedBox(width: 8),
 
