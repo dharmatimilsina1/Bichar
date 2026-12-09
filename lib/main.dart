@@ -381,6 +381,7 @@ class _SignupPageState extends State<SignupPage> {
         email: email,
         password: password,
       );
+        await FirebaseAuth.instance.currentUser?.getIdToken(true);
 
       final user = credential.user;
 
