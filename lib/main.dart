@@ -1500,6 +1500,7 @@ builder: (context, snapshot) {
                 ),
               ),
 
+            
             // POST PHOTO
 
             if (hasPhoto) ...[
@@ -1507,48 +1508,37 @@ builder: (context, snapshot) {
               ClipRRect(
                 borderRadius: BorderRadius.circular(10),
                 child: photoUrl.isNotEmpty
-    ? Image.network(
-        photoUrl,
-        width: double.infinity,
-        height: 400,
-        fit: BoxFit.contain,
-        errorBuilder: (context, error, stackTrace) {
-          return const SizedBox(
-            height: 100,
-            child: Center(
-              child: Text('फोटो देखाउन सकिएन'),
-            ),
-          );
-        },
-      )
-    : Image.file(
-        File(photoPath),
-        width: double.infinity,
-        height: 400,
-        fit: BoxFit.contain,
-        errorBuilder: (context, error, stackTrace) {
-          return const SizedBox(
-            height: 100,
-            child: Center(
-              child: Text('फोटो देखाउन सकिएन'),
-            ),
-          );
-        },
-      ),
-  width: double.infinity,
-  height: 400,
-  fit: BoxFit.contain,
-  errorBuilder: (context, error, stackTrace) {
-    return const SizedBox(
-      height: 100,
-      child: Center(
-        child: Text('फोटो देखाउन सकिएन'),
-      ),
-    );
-  },
-),
+                    ? Image.network(
+                        photoUrl,
+                        width: double.infinity,
+                        height: 400,
+                        fit: BoxFit.contain,
+                        errorBuilder: (context, error, stackTrace) {
+                          return const SizedBox(
+                            height: 100,
+                            child: Center(
+                              child: Text('फोटो देखाउन सकिएन'),
+                            ),
+                          );
+                        },
+                      )
+                    : Image.file(
+                        File(photoPath),
+                        width: double.infinity,
+                        height: 400,
+                        fit: BoxFit.contain,
+                        errorBuilder: (context, error, stackTrace) {
+                          return const SizedBox(
+                            height: 100,
+                            child: Center(
+                              child: Text('फोटो देखाउन सकिएन'),
+                            ),
+                          );
+                        },
+                      ),
               ),
             ],
+              
 
             const SizedBox(height: 12),
 
