@@ -1457,7 +1457,53 @@ builder: (context, snapshot) {
   ),
 ),
 
-                if (isOwner)
+                if (!isOwner && currentUid.isNotEmpty && postUid.isNotEmpty)
+  StreamBuilder<DocumentSnapshot<Map<String, dynamic>>>(
+    stream: FirebaseFirestore.instance
+        .collection('follows')
+        .doc(followId)
+        .snapshots(),
+    builder: (context, snapshot) {
+      final isFollowing = snapshot.data?.exists ?? false;
+
+      final followRef = FirebaseFirestore.instance
+          .collection('follows')
+          .doc(followId);
+
+      return TextButton(
+        onPressed: () async {
+          try {
+            if (isFollowing) {
+              await followRef.delete();
+            } else {
+              await followRef.set({
+                'followerUid': currentUid,
+                'followingUid': postUid,
+                'createdAt': FieldValue.serverTimestamp(),
+              });
+            }
+          } catch (e) {
+            if (context.mounted) {
+              ScaffoldMessenger.of(context).showSnackBar(
+                const SnackBar(
+                  content: Text('Follow गर्न सकिएन'),
+                ),
+              );
+            }
+          }
+        },
+        child: Text(
+          isFollowing ? 'Following' : 'Follow',
+          style: TextStyle(
+            color: isFollowing ? Colors.grey : Colors.red,
+            fontWeight: FontWeight.bold,
+          ),
+        ),
+      );
+    },
+  ),
+                
+                  if (isOwner)
                   PopupMenuButton<String>(
                     onSelected: (value) {
                       if (value == 'edit') {
