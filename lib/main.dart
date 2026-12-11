@@ -2702,6 +2702,173 @@ Future<void> pickProfilePhoto() async {
     );
   }
 }
+                              class FollowUsersPage extends StatelessWidget {
+  final bool isFollowers;
+
+  const FollowUsersPage({
+    super.key,
+    required this.isFollowers,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final currentUid =
+        FirebaseAuth.instance.currentUser?.uid;
+
+    if (currentUid == null) {
+      return const Scaffold(
+        body: Center(child: Text('Login गर्नुहोस्')),
+      );
+    }
+
+    final query = FirebaseFirestore.instance
+        .collection('follows')
+        .where(
+          isFollowers ? 'followingUid' : 'followerUid',
+          isEqualTo: currentUid,
+        );
+
+    return Scaffold(
+      appBar: AppBar(
+        title: Text(
+          isFollowers ? 'Followers' : 'Following',
+        ),
+        backgroundColor: Colors.black,
+        foregroundColor: Colors.white,
+      ),
+      body: StreamBuilder<QuerySnapshot<Map<String, dynamic>>>(
+        stream: query.snapshots(),
+        builder: (context, snapshot) {
+          if (snapshot.hasError) {
+            return const Center(
+              child: Text('सूची खोल्न समस्या भयो'),
+            );
+          }
+
+          if (!snapshot.hasData) {
+            return const Center(
+              child: CircularProgressIndicator(),
+            );
+          }
+
+          final docs = snapshot.data!.docs;
+
+          if (docs.isEmpty) {
+            return Center(
+              child: Text(
+                isFollowers
+                    ? 'अहिलेसम्म कसैले Follow गरेको छैन।'
+                    : 'अहिलेसम्म कसैलाई Follow गर्नुभएको छैन।',
+              ),
+            );
+          }
+
+          return ListView.builder(
+            itemCount: docs.length,
+            itemBuilder: (context, index) {
+              final followData = docs[index].data();
+
+              final targetUid = isFollowers
+                  ? followData['followerUid']
+                  : followData['followingUid'];
+
+              if (targetUid == null) {
+                return const SizedBox.shrink();
+              }
+
+              final followRef = FirebaseFirestore.instance
+                  .collection('follows')
+                  .doc('${currentUid}_$targetUid');
+
+              return StreamBuilder<
+                  DocumentSnapshot<Map<String, dynamic>>>(
+                stream: FirebaseFirestore.instance
+                    .collection('publicProfiles')
+                    .doc(targetUid)
+                    .snapshots(),
+                builder: (context, profileSnapshot) {
+                  final profile =
+                      profileSnapshot.data?.data() ?? {};
+
+                  final name =
+                      profile['name']?.toString() ?? 'User';
+
+                  final photoBase64 =
+                      profile['photoBase64']?.toString() ?? '';
+
+                  ImageProvider? photo;
+
+                  try {
+                    if (photoBase64.isNotEmpty) {
+                      photo = MemoryImage(
+                        base64Decode(photoBase64),
+                      );
+                    }
+                  } catch (_) {}
+
+                  return StreamBuilder<
+                      DocumentSnapshot<Map<String, dynamic>>>(
+                    stream: followRef.snapshots(),
+                    builder: (context, followSnapshot) {
+                      final isFollowing =
+                          followSnapshot.data?.exists ?? false;
+
+                      return ListTile(
+                        leading: CircleAvatar(
+                          backgroundImage: photo,
+                          child: photo == null
+                              ? const Icon(Icons.person)
+                              : null,
+                        ),
+                        title: Text(
+                          name,
+                          style: const TextStyle(
+                            fontWeight: FontWeight.bold,
+                          ),
+                        ),
+                        trailing: ElevatedButton(
+                          onPressed: () async {
+                            try {
+                              if (isFollowing) {
+                                await followRef.delete();
+                              } else {
+                                await followRef.set({
+                                  'followerUid': currentUid,
+                                  'followingUid': targetUid,
+                                  'createdAt':
+                                      FieldValue.serverTimestamp(),
+                                });
+                              }
+                            } catch (e) {
+                              debugPrint('Follow Error: $e');
+                            }
+                          },
+                          style: ElevatedButton.styleFrom(
+                            backgroundColor: isFollowing
+                                ? Colors.grey.shade300
+                                : Colors.red,
+                            foregroundColor: isFollowing
+                                ? Colors.black
+                                : Colors.white,
+                          ),
+                          child: Text(
+                            isFollowing
+                                ? 'Following'
+                                : 'Follow Back',
+                          ),
+                        ),
+                      );
+                    },
+                  );
+                },
+              );
+            },
+          );
+        },
+      ),
+    );
+  }
+                              }
 
 // खण्ड ५ समाप्त
 
