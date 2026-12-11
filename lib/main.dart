@@ -2282,15 +2282,16 @@ Future<void> pickProfilePhoto() async {
         );
       }
     } catch (e) {
-      if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
-            content: Text('About Me सुरक्षित गर्न सकिएन'),
-          ),
-        );
-      }
-    }
+  debugPrint('About Me Error: $e');
+
+  if (mounted) {
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text('सुरक्षित गर्न सकिएन: $e'),
+      ),
+    );
   }
+}
 
   // ==========================================
   // PROFILE STATISTICS
