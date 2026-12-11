@@ -1329,8 +1329,8 @@ String timeAgo(DateTime dateTime) {
     final hasAgreed = agreedBy.contains(currentUid);
     final isOwner = currentUid == postUid;
 
-    final hasPhoto = photoPath.isNotEmpty &&
-        File(photoPath).existsSync();
+    final hasPhoto = photoUrl.isNotEmpty ||
+    (photoPath.isNotEmpty && File(photoPath).existsSync());
 
     return Card(
       margin: const EdgeInsets.symmetric(
