@@ -1864,7 +1864,7 @@ class _VoiceItPageState extends State<VoiceItPage> {
 
     Navigator.pop(context, {
       'text': text,
-      'photoPath': selectedImage?.path,
+      'photoUrl': uploadedPhotoUrl,
     });
   }
 
