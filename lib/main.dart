@@ -110,6 +110,7 @@ class AuthGate extends StatelessWidget {
 // LOGIN PAGE
 // ==========================================
 
+
 class LoginPage extends StatefulWidget {
   const LoginPage({super.key});
 
@@ -143,7 +144,9 @@ class _LoginPageState extends State<LoginPage> {
     } on FirebaseAuthException catch (e) {
       showMessage(e.message ?? 'Login असफल भयो');
     } finally {
-      if (mounted) setState(() => loading = false);
+      if (mounted) {
+        setState(() => loading = false);
+      }
     }
   }
 
@@ -196,23 +199,18 @@ class _LoginPageState extends State<LoginPage> {
               children: [
                 const SizedBox(height: 35),
 
-                const Icon(
-                  Icons.forum_rounded,
-                  size: 75,
-                  color: Colors.red,
+                Center(
+                  child: Image.asset(
+                    'assets/images/logo (1).jpg',
+                    width: 110,
+                    height: 110,
+                    fit: BoxFit.contain,
+                  ),
                 ),
 
                 const SizedBox(height: 12),
 
                 const Text(
-                    Image.asset(
-  'assets/images/logo (1).jpg',
-  width: 110,
-  height: 110,
-  fit: BoxFit.contain,
-),
-
-const SizedBox(height: 12),
                   'Bichar',
                   textAlign: TextAlign.center,
                   style: TextStyle(
@@ -346,6 +344,7 @@ const SizedBox(height: 12),
     );
   }
 }
+
 
 // ==========================================
 // SIGNUP PAGE
