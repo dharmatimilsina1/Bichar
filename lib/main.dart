@@ -1648,10 +1648,12 @@ Expanded(
                   .snapshots(),
               builder: (context, opinionSnapshot) {
                 if (opinionSnapshot.hasError) {
-                  return const Text(
-                    'Opinion देखाउन समस्या भयो',
-                    style: TextStyle(color: Colors.grey),
-                  );
+  debugPrint('Opinion Error: ${opinionSnapshot.error}');
+
+  return Text(
+    'Opinion त्रुटि: ${opinionSnapshot.error}',
+    style: const TextStyle(color: Colors.red),
+  );
                 }
 
                 if (!opinionSnapshot.hasData ||
