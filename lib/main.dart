@@ -668,6 +668,35 @@ class _HomePageState extends State<HomePage> {
           showMessage('Opinion प्रकाशित भयो');
         }
       } else {
+          String? uploadedPhotoUrl;
+
+if (selectedImage != null) {
+  final extension =
+      selectedImage!.name.split('.').last.toLowerCase();
+
+  final contentType = extension == 'png'
+      ? 'image/png'
+      : extension == 'webp'
+          ? 'image/webp'
+          : 'image/jpeg';
+
+  final filePath =
+      '${user.uid}/${DateTime.now().millisecondsSinceEpoch}.$extension';
+
+  await Supabase.instance.client.storage
+      .from('post-photos')
+      .upload(
+        filePath,
+        File(selectedImage!.path),
+        fileOptions: FileOptions(
+          contentType: contentType,
+        ),
+      );
+
+  uploadedPhotoUrl = Supabase.instance.client.storage
+      .from('post-photos')
+      .getPublicUrl(filePath);
+}
         await FirebaseFirestore.instance
             .collection('posts')
             .add({
