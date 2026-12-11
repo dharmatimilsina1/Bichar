@@ -1320,7 +1320,8 @@ String timeAgo(DateTime dateTime) {
     : null;
     final text = data['text']?.toString() ?? '';
     final photoPath = data['photoPath']?.toString() ?? '';
-
+    final photoUrl = data['photoUrl']?.toString() ?? '';
+      
     final agreedBy = data['agreedBy'] is List
         ? List<String>.from(data['agreedBy'])
         : <String>[];
