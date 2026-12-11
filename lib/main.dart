@@ -703,7 +703,7 @@ if (selectedImage != null) {
           'uid': user.uid,
           'name': user.displayName ?? 'User',
           'text': text,
-          'photoPath': selectedImage?.path,
+          'photoUrl': uploadedPhotoUrl,
           'createdAt': FieldValue.serverTimestamp(),
           'agreedBy': [],
         });
