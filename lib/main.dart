@@ -1364,6 +1364,7 @@ String timeAgo(DateTime dateTime) {
 
     final hasAgreed = agreedBy.contains(currentUid);
     final isOwner = currentUid == postUid;
+    final followId = '${currentUid}_$postUid';
 
     final hasPhoto = photoUrl.isNotEmpty ||
     (photoPath.isNotEmpty && File(photoPath).existsSync());
