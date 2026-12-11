@@ -205,6 +205,14 @@ class _LoginPageState extends State<LoginPage> {
                 const SizedBox(height: 12),
 
                 const Text(
+                    Image.asset(
+  'assets/images/logo (1).jpg',
+  width: 110,
+  height: 110,
+  fit: BoxFit.contain,
+),
+
+const SizedBox(height: 12),
                   'Bichar',
                   textAlign: TextAlign.center,
                   style: TextStyle(
