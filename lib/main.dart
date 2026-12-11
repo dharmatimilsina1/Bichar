@@ -2268,11 +2268,11 @@ Future<void> pickProfilePhoto() async {
 
     try {
       await FirebaseFirestore.instance
-          .collection('users')
-          .doc(user.uid)
-          .update({
-        'aboutMe': result,
-      });
+    .collection('users')
+    .doc(user.uid)
+    .set({
+  'aboutMe': result,
+}, SetOptions(merge: true));
 
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
