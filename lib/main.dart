@@ -2372,10 +2372,9 @@ Future<void> pickProfilePhoto() async {
 
             return StreamBuilder<QuerySnapshot<Map<String, dynamic>>>(
               stream: FirebaseFirestore.instance
-                  .collection('users')
-                  .doc(user.uid)
-                  .collection('followers')
-                  .snapshots(),
+    .collection('follows')
+    .where('followingUid', isEqualTo: user.uid)
+    .snapshots(),
               builder: (context, followerSnapshot) {
                 final followers =
                     followerSnapshot.data?.docs.length ?? 0;
