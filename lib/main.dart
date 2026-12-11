@@ -2512,6 +2512,7 @@ Future<void> pickProfilePhoto() async {
 
                             const SizedBox(height: 25), 
                                                                                                                                                                                                                                
+                            
                             // ==========================================
                             // PROFILE STATISTICS
                             // ==========================================
@@ -2519,58 +2520,62 @@ Future<void> pickProfilePhoto() async {
                             Card(
                               elevation: 1,
                               child: Padding(
-                                padding:
-                                    const EdgeInsets.symmetric(
+                                padding: const EdgeInsets.symmetric(
                                   vertical: 18,
                                 ),
                                 child: Row(
-  children: [
-    buildStat(
-      postSnapshot.hasError
-          ? '—'
-          : posts.length.toString(),
-      'Voices',
-    ),
-    buildStat(
-      followerSnapshot.hasError
-          ? '—'
-          : followers.toString(),
-      'Followers',
-      onTap: () {
-        Navigator.push(
-          context,
-          MaterialPageRoute(
-            builder: (_) => FollowUsersPage(
-              isFollowers: true,
-            ),
-          ),
-        );
-      },
-    ),
-    buildStat(
-      followingSnapshot.hasError
-          ? '—'
-          : following.toString(),
-      'Following',
-      onTap: () {
-        Navigator.push(
-          context,
-          MaterialPageRoute(
-            builder: (_) => FollowUsersPage(
-              isFollowers: false,
-            ),
-          ),
-        );
-      },
-    ),
-  ],
-),
+                                  children: [
+                                    buildStat(
+                                      postSnapshot.hasError
+                                          ? '—'
+                                          : posts.length.toString(),
+                                      'Voices',
+                                    ),
+                                    buildStat(
+                                      followerSnapshot.hasError
+                                          ? '—'
+                                          : followers.toString(),
+                                      'Followers',
+                                      onTap: () {
+                                        Navigator.push(
+                                          context,
+                                          MaterialPageRoute(
+                                            builder: (_) =>
+                                                FollowUsersPage(
+                                              isFollowers: true,
+                                            ),
+                                          ),
+                                        );
+                                      },
+                                    ),
+                                    buildStat(
+                                      followingSnapshot.hasError
+                                          ? '—'
+                                          : following.toString(),
+                                      'Following',
+                                      onTap: () {
+                                        Navigator.push(
+                                          context,
+                                          MaterialPageRoute(
+                                            builder: (_) =>
+                                                FollowUsersPage(
+                                              isFollowers: false,
+                                            ),
+                                          ),
+                                        );
+                                      },
+                                    ),
+                                  ],
+                                ),
+                              ),
+                            ),
 
                             const SizedBox(height: 20),
 
                             // ==========================================
                             // ABOUT ME
                             // ==========================================
+                              
 
                             Card(
                               elevation: 1,
