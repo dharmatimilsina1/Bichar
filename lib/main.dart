@@ -2187,6 +2187,7 @@ Future<void> pickProfilePhoto() async {
         .doc(user.uid)
         .set({
       'uid': user.uid,
+      'name': user.displayName ?? 'User',
       'photoBase64': photoBase64,
     }, SetOptions(merge: true));
 
