@@ -2524,29 +2524,47 @@ Future<void> pickProfilePhoto() async {
                                   vertical: 18,
                                 ),
                                 child: Row(
-                                  children: [
-                                    buildStat(
-                                      postSnapshot.hasError
-                                          ? '—'
-                                          : posts.length.toString(),
-                                      'Voices',
-                                    ),
-                                    buildStat(
-                                      followerSnapshot.hasError
-                                          ? '—'
-                                          : followers.toString(),
-                                      'Followers',
-                                    ),
-                                    buildStat(
-                                      followingSnapshot.hasError
-                                          ? '—'
-                                          : following.toString(),
-                                      'Following',
-                                    ),
-                                  ],
-                                ),
-                              ),
-                            ),
+  children: [
+    buildStat(
+      postSnapshot.hasError
+          ? '—'
+          : posts.length.toString(),
+      'Voices',
+    ),
+    buildStat(
+      followerSnapshot.hasError
+          ? '—'
+          : followers.toString(),
+      'Followers',
+      onTap: () {
+        Navigator.push(
+          context,
+          MaterialPageRoute(
+            builder: (_) => FollowUsersPage(
+              isFollowers: true,
+            ),
+          ),
+        );
+      },
+    ),
+    buildStat(
+      followingSnapshot.hasError
+          ? '—'
+          : following.toString(),
+      'Following',
+      onTap: () {
+        Navigator.push(
+          context,
+          MaterialPageRoute(
+            builder: (_) => FollowUsersPage(
+              isFollowers: false,
+            ),
+          ),
+        );
+      },
+    ),
+  ],
+),
 
                             const SizedBox(height: 20),
 
