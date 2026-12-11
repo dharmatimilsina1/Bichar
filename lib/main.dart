@@ -2292,6 +2292,7 @@ Future<void> pickProfilePhoto() async {
     );
   }
 }
+}
 
   // ==========================================
   // PROFILE STATISTICS
