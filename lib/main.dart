@@ -2299,28 +2299,39 @@ Future<void> pickProfilePhoto() async {
   // PROFILE STATISTICS
  // ==========================================
   
-  Widget buildStat(String number, String label) {
-    return Expanded(
-      child: Column(
-        children: [
-          Text(
-            number,
-            style: const TextStyle(
-              fontSize: 21,
-              fontWeight: FontWeight.bold,
+  Widget buildStat(
+  String number,
+  String label, {
+  VoidCallback? onTap,
+}) {
+  return Expanded(
+    child: InkWell(
+      onTap: onTap,
+      borderRadius: BorderRadius.circular(8),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(vertical: 8),
+        child: Column(
+          children: [
+            Text(
+              number,
+              style: const TextStyle(
+                fontSize: 21,
+                fontWeight: FontWeight.bold,
+              ),
             ),
-          ),
-          const SizedBox(height: 4),
-          Text(
-            label,
-            style: const TextStyle(
-              color: Colors.grey,
-              fontSize: 13,
+            const SizedBox(height: 4),
+            Text(
+              label,
+              style: const TextStyle(
+                color: Colors.grey,
+                fontSize: 13,
+              ),
             ),
-          ),
-        ],
+          ],
+        ),
       ),
-    );
+    ),
+  );
   }
 
   @override
