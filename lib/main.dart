@@ -970,7 +970,7 @@ if (selectedImage != null) {
                       Navigator.push(
                         context,
                         MaterialPageRoute(
-                          builder: (_) => const SamvadPage(),
+                          builder: (_) =>  SamvadPage(),
                         ),
                       );
                     },
