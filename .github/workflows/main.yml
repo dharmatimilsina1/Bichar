@@ -5,28 +5,37 @@ name: Bichar Android Build
 on:
   workflow_dispatch:
 
+permissions:
+  contents: read
+
 jobs:
   build:
     runs-on: ubuntu-latest
 
     steps:
+      # 1. Checkout
       - name: Checkout
         uses: actions/checkout@v4
 
+      # 2. Setup Flutter
       - name: Setup Flutter
         uses: subosito/flutter-action@v2
         with:
           channel: stable
 
+      # 3. Backup Bichar Code
       - name: Backup Bichar Code
         run: cp lib/main.dart /tmp/bichar_main.dart
 
+      # 4. Create Android Project
       - name: Create Android Project
         run: flutter create . --platforms=android --project-name bichar
 
+      # 5. Verify Firebase Config
       - name: Verify Firebase Config
         run: test -f android/app/google-services.json
 
+      # 6. Configure Firebase
       - name: Configure Firebase
         run: |
           python3 - <<'PY'
@@ -59,6 +68,7 @@ jobs:
               app.write_text(content)
           PY
 
+      # 7. Configure Permanent Signing Key
       - name: Configure Permanent Signing Key
         env:
           KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
@@ -66,6 +76,8 @@ jobs:
           KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
           KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
         run: |
+          set -e
+
           test -n "$KEYSTORE_BASE64"
           test -n "$KEYSTORE_PASSWORD"
           test -n "$KEY_PASSWORD"
@@ -98,7 +110,7 @@ jobs:
 
           test -s android/app/bichar-release.jks
 
-      
+      # 8. Configure Release Signing and Version
       - name: Configure Release Signing and Version
         run: |
           python3 - <<'PY'
@@ -107,7 +119,6 @@ jobs:
           app = Path("android/app/build.gradle.kts")
           content = app.read_text()
 
-          # Import Java Properties
           if "import java.util.Properties" not in content:
               content = "import java.util.Properties\n" + content
 
@@ -152,7 +163,6 @@ jobs:
 
           app.write_text(content)
 
-          # Temporarily use the legacy Android DSL for AGP 9 compatibility
           props = Path("android/gradle.properties")
           props_content = props.read_text() if props.exists() else ""
 
@@ -161,6 +171,40 @@ jobs:
 
           props.write_text(props_content)
           PY
+
+      # 9. Restore Bichar Code
+      - name: Restore Bichar Code
+        run: cp /tmp/bichar_main.dart lib/main.dart
+
+      # 10. Verify Bichar Code
+      - name: Verify Bichar Code
+        run: test -s lib/main.dart
+
+      # 11. Get Dependencies
+      - name: Get Dependencies
+        run: flutter pub get
+
+      # 12. Generate Launcher Icons
+      - name: Generate Launcher Icons
+        run: dart run flutter_launcher_icons
+
+      # 13. Build APK
+      - name: Build APK
+        run: flutter build apk --release
+
+      # 14. Verify APK
+      - name: Verify APK
+        run: test -s build/app/outputs/flutter-apk/app-release.apk
+
+      # 15. Upload APK
+      - name: Upload APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: bichar-apk
+          path: build/app/outputs/flutter-apk/app-release.apk
+          if-no-files-found: error
+          retention-days: 14
+          
           
           
           
