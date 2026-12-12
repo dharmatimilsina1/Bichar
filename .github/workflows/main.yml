@@ -1,4 +1,5 @@
 
+
 name: Bichar Android Build
 
 on:
@@ -58,6 +59,91 @@ jobs:
               app.write_text(content)
           PY
 
+      - name: Configure Permanent Signing Key
+        env:
+          KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+          KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
+        run: |
+          test -n "$KEYSTORE_BASE64"
+          test -n "$KEYSTORE_PASSWORD"
+          test -n "$KEY_PASSWORD"
+          test -n "$KEY_ALIAS"
+
+          echo "$KEYSTORE_BASE64" | base64 --decode > android/app/bichar-release.jks
+
+          python3 - <<'PY'
+          import os
+          from pathlib import Path
+
+          def escape(value):
+              return (value.replace("\\", "\\\\")
+                           .replace(":", "\\:")
+                           .replace("=", "\\=")
+                           .replace("#", "\\#")
+                           .replace("!", "\\!"))
+
+          values = {
+              "storePassword": os.environ["KEYSTORE_PASSWORD"],
+              "keyPassword": os.environ["KEY_PASSWORD"],
+              "keyAlias": os.environ["KEY_ALIAS"],
+              "storeFile": "bichar-release.jks"
+          }
+
+          Path("android/key.properties").write_text(
+              "\n".join(f"{k}={escape(v)}" for k, v in values.items()) + "\n"
+          )
+          PY
+
+          test -s android/app/bichar-release.jks
+
+      - name: Configure Release Signing and Version
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+
+          app = Path("android/app/build.gradle.kts")
+          content = app.read_text()
+
+          signing = '''
+          val keystoreProperties = java.util.Properties()
+          val keystorePropertiesFile = rootProject.file("key.properties")
+          keystoreProperties.load(keystorePropertiesFile.inputStream())
+
+          '''
+
+          if "val keystoreProperties =" not in content:
+              content = content.replace("android {", signing + "android {", 1)
+
+          signing_config = '''
+              signingConfigs {
+                  create("release") {
+                      keyAlias = keystoreProperties["keyAlias"] as String
+                      keyPassword = keystoreProperties["keyPassword"] as String
+                      storeFile = file(keystoreProperties["storeFile"] as String)
+                      storePassword = keystoreProperties["storePassword"] as String
+                  }
+              }
+
+          '''
+
+          if 'create("release")' not in content:
+              content = content.replace("    buildTypes {", signing_config + "    buildTypes {", 1)
+
+          content = content.replace(
+              'signingConfig = signingConfigs.getByName("debug")',
+              'signingConfig = signingConfigs.getByName("release")'
+          )
+
+          content = content.replace(
+              "versionCode = flutter.versionCode",
+              'versionCode = System.getenv("GITHUB_RUN_NUMBER")?.toIntOrNull() ?: flutter.versionCode'
+          )
+
+          app.write_text(content)
+          PY
+
       - name: Show Android Package Name
         run: grep applicationId android/app/build.gradle.kts
 
@@ -84,4 +170,5 @@ jobs:
         with:
           name: bichar-apk
           path: build/app/outputs/flutter-apk/app-release.apk
+          
           
