@@ -945,20 +945,42 @@ if (selectedImage != null) {
 
               const Spacer(),
 
-              IconButton(
-                tooltip: 'Settings',
-                onPressed: () {
-                  Navigator.push(
-                    context,
-                    MaterialPageRoute(
-                      builder: (_) => SettingsPage(),
+                            Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  IconButton(
+                    tooltip: 'Settings',
+                    onPressed: () {
+                      Navigator.push(
+                        context,
+                        MaterialPageRoute(
+                          builder: (_) => SettingsPage(),
+                        ),
+                      );
+                    },
+                    icon: const Icon(
+                      Icons.settings_outlined,
+                      size: 28,
                     ),
-                  );
-                },
-                icon: const Icon(
-                  Icons.settings_outlined,
-                  size: 30,
-                ),
+                  ),
+
+                  IconButton(
+                    tooltip: 'Samvad',
+                    onPressed: () {
+                      Navigator.push(
+                        context,
+                        MaterialPageRoute(
+                          builder: (_) => const SamvadPage(),
+                        ),
+                      );
+                    },
+                    icon: const Icon(
+                      Icons.chat_bubble_outline,
+                      color: Colors.red,
+                      size: 27,
+                    ),
+                  ),
+                ],
               ),
             ],
           ),
