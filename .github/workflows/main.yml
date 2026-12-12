@@ -98,6 +98,7 @@ jobs:
 
           test -s android/app/bichar-release.jks
 
+      
       - name: Configure Release Signing and Version
         run: |
           python3 - <<'PY'
@@ -106,8 +107,12 @@ jobs:
           app = Path("android/app/build.gradle.kts")
           content = app.read_text()
 
+          # Import Java Properties
+          if "import java.util.Properties" not in content:
+              content = "import java.util.Properties\n" + content
+
           signing = '''
-          val keystoreProperties = java.util.Properties()
+          val keystoreProperties = Properties()
           val keystorePropertiesFile = rootProject.file("key.properties")
           keystoreProperties.load(keystorePropertiesFile.inputStream())
 
@@ -129,7 +134,11 @@ jobs:
           '''
 
           if 'create("release")' not in content:
-              content = content.replace("    buildTypes {", signing_config + "    buildTypes {", 1)
+              content = content.replace(
+                  "    buildTypes {",
+                  signing_config + "    buildTypes {",
+                  1
+              )
 
           content = content.replace(
               'signingConfig = signingConfigs.getByName("debug")',
@@ -142,33 +151,16 @@ jobs:
           )
 
           app.write_text(content)
+
+          # Temporarily use the legacy Android DSL for AGP 9 compatibility
+          props = Path("android/gradle.properties")
+          props_content = props.read_text() if props.exists() else ""
+
+          if "android.newDsl=" not in props_content:
+              props_content += "\nandroid.newDsl=false\n"
+
+          props.write_text(props_content)
           PY
-
-      - name: Show Android Package Name
-        run: grep applicationId android/app/build.gradle.kts
-
-      - name: Set Android App Name
-        run: sed -i 's/android:label="[^"]*"/android:label="Bichar"/' android/app/src/main/AndroidManifest.xml
-
-      - name: Restore Bichar Code
-        run: cp /tmp/bichar_main.dart lib/main.dart
-
-      - name: Verify Bichar Code
-        run: test -s lib/main.dart
-
-      - name: Get Dependencies
-        run: flutter pub get
-
-      - name: Generate Launcher Icons
-        run: dart run flutter_launcher_icons
-
-      - name: Build APK
-        run: flutter build apk --release
-
-      - name: Upload APK
-        uses: actions/upload-artifact@v4
-        with:
-          name: bichar-apk
-          path: build/app/outputs/flutter-apk/app-release.apk
+          
           
           
