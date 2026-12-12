@@ -1210,6 +1210,32 @@ if (selectedImage != null) {
   }
 }
 
+
+class SamvadPage extends StatelessWidget {
+  SamvadPage({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      appBar: AppBar(
+        title: const Text('Samvad'),
+        backgroundColor: Colors.black,
+        foregroundColor: Colors.white,
+      ),
+      body: const Center(
+        child: Text(
+          'Samvad Chat List',
+          style: TextStyle(
+            fontSize: 20,
+            fontWeight: FontWeight.bold,
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+
 // ==========================================
 // POST CARD
 // ==========================================
@@ -1853,6 +1879,7 @@ builder: (context, snapshot) {
     );
   }
 }
+
 
 // ==========================================
 // POST CARD समाप्त
