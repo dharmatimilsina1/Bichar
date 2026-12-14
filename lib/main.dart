@@ -965,6 +965,7 @@ if (selectedImage != null) {
                   ),
 
                   
+
 InkWell(
   borderRadius: BorderRadius.circular(24),
   onTap: () {
@@ -981,6 +982,7 @@ InkWell(
     child: Stack(
       alignment: Alignment.center,
       children: [
+        // बाहिरी एउटै गोलो घेरा
         Container(
           width: 38,
           height: 38,
@@ -992,39 +994,53 @@ InkWell(
             ),
           ),
         ),
-        Container(
-          width: 31,
-          height: 31,
-          decoration: BoxDecoration(
-            shape: BoxShape.circle,
-            border: Border.all(
-              color: const Color(0xFFE50914),
-              width: 1.2,
+
+        // नीलो Chat Bubble
+        Positioned(
+          right: 7,
+          bottom: 9,
+          child: Container(
+            width: 19,
+            height: 15,
+            decoration: BoxDecoration(
+              color: const Color(0xFF1565C0),
+              borderRadius: BorderRadius.circular(10),
+            ),
+            child: const Center(
+              child: Icon(
+                Icons.more_horiz,
+                color: Colors.white,
+                size: 13,
+              ),
             ),
           ),
         ),
-        const Positioned(
-          left: 8,
-          top: 10,
-          child: Icon(
-            Icons.chat_bubble_rounded,
-            color: Color(0xFFE50914),
-            size: 18,
-          ),
-        ),
-        const Positioned(
-          right: 6,
-          bottom: 8,
-          child: Icon(
-            Icons.chat_bubble_rounded,
-            color: Color(0xFFB00000),
-            size: 15,
+
+        // रातो Chat Bubble
+        Positioned(
+          left: 7,
+          top: 9,
+          child: Container(
+            width: 21,
+            height: 16,
+            decoration: BoxDecoration(
+              color: const Color(0xFFE50914),
+              borderRadius: BorderRadius.circular(10),
+            ),
+            child: const Center(
+              child: Icon(
+                Icons.more_horiz,
+                color: Colors.white,
+                size: 14,
+              ),
+            ),
           ),
         ),
       ],
     ),
   ),
 ),
+                    
                     
                 ],
               ),
