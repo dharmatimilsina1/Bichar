@@ -1241,3 +1241,45 @@ return Card(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
           
+
+if (hasPhoto) ...[
+  const SizedBox(height: 8),
+
+  ClipRRect(
+    borderRadius: BorderRadius.circular(10),
+    child: ConstrainedBox(
+      constraints: const BoxConstraints(
+        maxHeight: 350,
+      ),
+      child: SizedBox(
+        width: double.infinity,
+        child: photoUrl.isNotEmpty
+            ? Image.network(
+                photoUrl,
+                fit: BoxFit.contain,
+                errorBuilder: (context, error, stackTrace) {
+                  return const SizedBox(
+                    height: 100,
+                    child: Center(
+                      child: Text('फोटो देखाउन सकिएन'),
+                    ),
+                  );
+                },
+              )
+            : Image.file(
+                File(photoPath),
+                fit: BoxFit.contain,
+                errorBuilder: (context, error, stackTrace) {
+                  return const SizedBox(
+                    height: 100,
+                    child: Center(
+                      child: Text('फोटो देखाउन सकिएन'),
+                    ),
+                  );
+                },
+              ),
+      ),
+    ),
+  ),
+],
+          
