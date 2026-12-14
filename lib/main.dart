@@ -715,3 +715,240 @@ class _SignupPageState extends State<SignupPage> {
 // END OF PART 2/10
 // ==========================================
 
+
+Widget buildComposer() {
+  return AnimatedSize(
+    duration: const Duration(milliseconds: 200),
+    child: Container(
+      margin: const EdgeInsets.fromLTRB(12, 8, 12, 8),
+      padding: const EdgeInsets.all(10),
+      decoration: BoxDecoration(
+        color: Colors.grey.shade100,
+        borderRadius: BorderRadius.circular(14),
+        border: Border.all(color: Colors.grey.shade300),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Row(
+            children: [
+              Expanded(
+                child: Text(
+                  isOpinion ? 'Write your Opinion' : 'Voice It',
+                  style: const TextStyle(
+                    fontSize: 16,
+                    fontWeight: FontWeight.bold,
+                  ),
+                ),
+              ),
+              IconButton(
+                visualDensity: VisualDensity.compact,
+                onPressed: isSubmitting
+                    ? null
+                    : () {
+                        setState(() {
+                          composerVisible = false;
+                          isOpinion = false;
+                          activeOpinionPostId = null;
+                          selectedImage = null;
+                        });
+
+                        composerController.clear();
+                        FocusScope.of(context).unfocus();
+                      },
+                icon: const Icon(Icons.close),
+              ),
+            ],
+          ),
+
+          // सम्बन्धित पोस्ट Opinion लेख्दा माथि देखाउने
+          if (isOpinion && activeOpinionPostId != null)
+            StreamBuilder<DocumentSnapshot<Map<String, dynamic>>>(
+              stream: FirebaseFirestore.instance
+                  .collection('posts')
+                  .doc(activeOpinionPostId)
+                  .snapshots(),
+              builder: (context, snapshot) {
+                if (!snapshot.hasData ||
+                    !snapshot.data!.exists) {
+                  return const Padding(
+                    padding: EdgeInsets.all(8),
+                    child: Text('सम्बन्धित पोस्ट लोड हुँदैछ...'),
+                  );
+                }
+
+                final post = snapshot.data!.data()!;
+                final text = post['text'] ?? '';
+
+                return Container(
+                  margin: const EdgeInsets.only(bottom: 10),
+                  padding: const EdgeInsets.all(10),
+                  decoration: BoxDecoration(
+                    color: Colors.white,
+                    borderRadius: BorderRadius.circular(10),
+                    border: Border.all(
+                      color: Colors.red.shade200,
+                    ),
+                  ),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      const Row(
+                        children: [
+                          Icon(
+                            Icons.reply,
+                            color: Colors.red,
+                            size: 17,
+                          ),
+                          SizedBox(width: 6),
+                          Text(
+                            'Responding to this Voice',
+                            style: TextStyle(
+                              fontWeight: FontWeight.bold,
+                              color: Colors.red,
+                              fontSize: 12,
+                            ),
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: 6),
+                      Text(
+                        post['name'] ?? 'User',
+                        style: const TextStyle(
+                          fontWeight: FontWeight.bold,
+                        ),
+                      ),
+                      const SizedBox(height: 4),
+                      Text(
+                        text,
+                        maxLines: 3,
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                      if (post['photoUrl'] != null &&
+                          post['photoUrl'].toString().isNotEmpty)
+                        Padding(
+                          padding: const EdgeInsets.only(top: 6),
+                          child: ClipRRect(
+                            borderRadius: BorderRadius.circular(8),
+                            child: Image.network(
+                              post['photoUrl'],
+                              height: 100,
+                              width: double.infinity,
+                              fit: BoxFit.cover,
+                            ),
+                          ),
+                        ),
+                    ],
+                  ),
+                );
+              },
+            ),
+
+          TextField(
+            controller: composerController,
+            focusNode: composerFocusNode,
+            autofocus: false,
+            minLines: 2,
+            maxLines: 4,
+            maxLength: isOpinion ? 1500 : 2000,
+            textCapitalization: TextCapitalization.sentences,
+            keyboardType: TextInputType.multiline,
+            textInputAction: TextInputAction.newline,
+            decoration: InputDecoration(
+              hintText: isOpinion
+                  ? 'Write your opinion...'
+                  : 'What is on your mind? Voice it...',
+              filled: true,
+              fillColor: Colors.white,
+              counterText: '',
+              contentPadding: const EdgeInsets.all(12),
+              border: OutlineInputBorder(
+                borderRadius: BorderRadius.circular(10),
+              ),
+            ),
+          ),
+
+          if (!isOpinion) ...[
+            const SizedBox(height: 6),
+
+            Row(
+              children: [
+                TextButton.icon(
+                  onPressed: isSubmitting ? null : pickImage,
+                  icon: const Icon(
+                    Icons.photo_library_outlined,
+                    color: Colors.red,
+                  ),
+                  label: const Text('Photo'),
+                ),
+
+                const Spacer(),
+
+                ElevatedButton(
+                  onPressed:
+                      isSubmitting ? null : submitComposer,
+                  child: isSubmitting
+                      ? const SizedBox(
+                          width: 18,
+                          height: 18,
+                          child: CircularProgressIndicator(
+                            color: Colors.white,
+                            strokeWidth: 2,
+                          ),
+                        )
+                      : const Text('VOICE IT'),
+                ),
+              ],
+            ),
+
+            if (selectedImage != null) ...[
+              ClipRRect(
+                borderRadius: BorderRadius.circular(10),
+                child: Image.file(
+                  File(selectedImage!.path),
+                  height: 130,
+                  width: double.infinity,
+                  fit: BoxFit.cover,
+                ),
+              ),
+              Align(
+                alignment: Alignment.centerRight,
+                child: TextButton.icon(
+                  onPressed: isSubmitting
+                      ? null
+                      : () {
+                          setState(() {
+                            selectedImage = null;
+                          });
+                        },
+                  icon: const Icon(Icons.delete_outline),
+                  label: const Text('Remove Photo'),
+                ),
+              ),
+            ],
+          ] else ...[
+            const SizedBox(height: 6),
+
+            Align(
+              alignment: Alignment.centerRight,
+              child: ElevatedButton(
+                onPressed:
+                    isSubmitting ? null : submitComposer,
+                child: isSubmitting
+                    ? const SizedBox(
+                        width: 18,
+                        height: 18,
+                        child: CircularProgressIndicator(
+                          color: Colors.white,
+                          strokeWidth: 2,
+                        ),
+                      )
+                    : const Text('PUBLISH OPINION'),
+              ),
+            ),
+          ],
+        ],
+      ),
+    ),
+  );
+}
