@@ -1407,4 +1407,7 @@ Row(
     ),
   ],
 ),
-          
+ const Divider(
+  height: 12,
+  thickness: 0.7,
+), const SizedBox(height: 5),        
