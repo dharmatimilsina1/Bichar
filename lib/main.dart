@@ -964,22 +964,68 @@ if (selectedImage != null) {
                     ),
                   ),
 
-                  IconButton(
-                    tooltip: 'Samvad',
-                    onPressed: () {
-                      Navigator.push(
-                        context,
-                        MaterialPageRoute(
-                          builder: (_) =>  SamvadPage(),
-                        ),
-                      );
-                    },
-                    icon: const Icon(
-                      Icons.chat_bubble_outline,
-                      color: Colors.red,
-                      size: 27,
-                    ),
-                  ),
+                  
+InkWell(
+  borderRadius: BorderRadius.circular(30),
+  onTap: () {
+    Navigator.push(
+      context,
+      MaterialPageRoute(
+        builder: (_) => SamvadPage(),
+      ),
+    );
+  },
+  child: SizedBox(
+    width: 50,
+    height: 50,
+    child: Stack(
+      alignment: Alignment.center,
+      children: [
+        Container(
+          width: 48,
+          height: 48,
+          decoration: BoxDecoration(
+            shape: BoxShape.circle,
+            border: Border.all(
+              color: const Color(0xFFE50914),
+              width: 2.5,
+            ),
+          ),
+        ),
+        Container(
+          width: 39,
+          height: 39,
+          decoration: BoxDecoration(
+            shape: BoxShape.circle,
+            border: Border.all(
+              color: const Color(0xFFE50914),
+              width: 1.5,
+            ),
+          ),
+        ),
+        const Positioned(
+          left: 9,
+          top: 12,
+          child: Icon(
+            Icons.chat_bubble_rounded,
+            color: Color(0xFFE50914),
+            size: 24,
+          ),
+        ),
+        const Positioned(
+          right: 8,
+          bottom: 10,
+          child: Icon(
+            Icons.chat_bubble_rounded,
+            color: Color(0xFFB00000),
+            size: 19,
+          ),
+        ),
+      ],
+    ),
+  ),
+),
+                    
                 ],
               ),
             ],
