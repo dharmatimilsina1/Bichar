@@ -152,3 +152,566 @@ class AuthGate extends StatelessWidget {
 // END OF PART 1
 // NEXT: LOGIN AND SIGNUP PAGES
 // ==========================================
+
+
+// ==========================================
+// BICHAR - PART 2/10
+// LOGIN AND SIGNUP
+// ==========================================
+
+
+// ==========================================
+// LOGIN PAGE
+// ==========================================
+
+class LoginPage extends StatefulWidget {
+  const LoginPage({super.key});
+
+  @override
+  State<LoginPage> createState() => _LoginPageState();
+}
+
+class _LoginPageState extends State<LoginPage> {
+  final emailController = TextEditingController();
+  final passwordController = TextEditingController();
+
+  bool loading = false;
+  bool obscurePassword = true;
+
+  void showMessage(String message) {
+    if (!mounted) return;
+
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(content: Text(message)),
+    );
+  }
+
+  Future<void> login() async {
+    final email = emailController.text.trim();
+    final password = passwordController.text;
+
+    if (email.isEmpty || password.isEmpty) {
+      showMessage('Email र Password लेख्नुहोस्');
+      return;
+    }
+
+    FocusScope.of(context).unfocus();
+
+    setState(() => loading = true);
+
+    try {
+      await FirebaseAuth.instance.signInWithEmailAndPassword(
+        email: email,
+        password: password,
+      );
+    } on FirebaseAuthException catch (e) {
+      showMessage(e.message ?? 'Login असफल भयो');
+    } catch (e) {
+      showMessage('केही समस्या भयो');
+    } finally {
+      if (mounted) {
+        setState(() => loading = false);
+      }
+    }
+  }
+
+  Future<void> resetPassword() async {
+    final email = emailController.text.trim();
+
+    if (email.isEmpty) {
+      showMessage('पहिले Email लेख्नुहोस्');
+      return;
+    }
+
+    try {
+      await FirebaseAuth.instance.sendPasswordResetEmail(
+        email: email,
+      );
+
+      showMessage('Password reset email पठाइयो');
+    } on FirebaseAuthException catch (e) {
+      showMessage(e.message ?? 'समस्या भयो');
+    }
+  }
+
+  @override
+  void dispose() {
+    emailController.dispose();
+    passwordController.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      resizeToAvoidBottomInset: true,
+
+      appBar: AppBar(
+        title: const Text(
+          'Bichar',
+          style: TextStyle(
+            fontWeight: FontWeight.bold,
+          ),
+        ),
+      ),
+
+      body: SafeArea(
+        child: LayoutBuilder(
+          builder: (context, constraints) {
+            return SingleChildScrollView(
+              keyboardDismissBehavior:
+                  ScrollViewKeyboardDismissBehavior.onDrag,
+
+              padding: const EdgeInsets.symmetric(
+                horizontal: 24,
+                vertical: 20,
+              ),
+
+              child: ConstrainedBox(
+                constraints: BoxConstraints(
+                  minHeight: constraints.maxHeight - 40,
+                ),
+
+                child: Column(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+
+                  children: [
+
+                    const SizedBox(height: 15),
+
+                    Center(
+                      child: Image.asset(
+                        'assets/images/logo (1).jpg',
+                        width: 100,
+                        height: 100,
+                        fit: BoxFit.contain,
+                      ),
+                    ),
+
+                    const SizedBox(height: 12),
+
+                    const Text(
+                      'Bichar',
+                      textAlign: TextAlign.center,
+                      style: TextStyle(
+                        fontSize: 32,
+                        fontWeight: FontWeight.bold,
+                        color: Colors.red,
+                      ),
+                    ),
+
+                    const SizedBox(height: 5),
+
+                    const Text(
+                      'Your Voice, Your Opinion',
+                      textAlign: TextAlign.center,
+                      style: TextStyle(
+                        color: Colors.grey,
+                        fontSize: 14,
+                      ),
+                    ),
+
+                    const SizedBox(height: 32),
+
+                    TextField(
+                      controller: emailController,
+                      keyboardType: TextInputType.emailAddress,
+                      textInputAction: TextInputAction.next,
+
+                      decoration: const InputDecoration(
+                        labelText: 'Email',
+                        prefixIcon: Icon(
+                          Icons.email_outlined,
+                        ),
+                      ),
+                    ),
+
+                    const SizedBox(height: 15),
+
+                    TextField(
+                      controller: passwordController,
+                      obscureText: obscurePassword,
+                      textInputAction: TextInputAction.done,
+                      onSubmitted: (_) {
+                        if (!loading) login();
+                      },
+
+                      decoration: InputDecoration(
+                        labelText: 'Password',
+
+                        prefixIcon: const Icon(
+                          Icons.lock_outline,
+                        ),
+
+                        suffixIcon: IconButton(
+                          onPressed: () {
+                            setState(() {
+                              obscurePassword =
+                                  !obscurePassword;
+                            });
+                          },
+
+                          icon: Icon(
+                            obscurePassword
+                                ? Icons.visibility_off
+                                : Icons.visibility,
+                          ),
+                        ),
+                      ),
+                    ),
+
+                    Align(
+                      alignment: Alignment.centerRight,
+
+                      child: TextButton(
+                        onPressed: loading
+                            ? null
+                            : resetPassword,
+
+                        child: const Text(
+                          'Forgot Password?',
+                        ),
+                      ),
+                    ),
+
+                    const SizedBox(height: 12),
+
+                    SizedBox(
+                      height: 50,
+
+                      child: ElevatedButton(
+                        onPressed: loading ? null : login,
+
+                        child: loading
+                            ? const SizedBox(
+                                width: 22,
+                                height: 22,
+
+                                child: CircularProgressIndicator(
+                                  color: Colors.white,
+                                  strokeWidth: 2,
+                                ),
+                              )
+                            : const Text(
+                                'LOGIN',
+                                style: TextStyle(
+                                  fontSize: 16,
+                                  fontWeight: FontWeight.bold,
+                                ),
+                              ),
+                      ),
+                    ),
+
+                    const SizedBox(height: 18),
+
+                    Row(
+                      mainAxisAlignment: MainAxisAlignment.center,
+
+                      children: [
+
+                        const Flexible(
+                          child: Text(
+                            "Don't have an account?",
+                          ),
+                        ),
+
+                        TextButton(
+                          onPressed: loading
+                              ? null
+                              : () {
+                                  Navigator.push(
+                                    context,
+                                    MaterialPageRoute(
+                                      builder: (_) =>
+                                          const SignupPage(),
+                                    ),
+                                  );
+                                },
+
+                          child: const Text(
+                            'Create Account',
+                            style: TextStyle(
+                              color: Colors.red,
+                              fontWeight: FontWeight.bold,
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+
+                    const SizedBox(height: 15),
+                  ],
+                ),
+              ),
+            );
+          },
+        ),
+      ),
+    );
+  }
+}
+
+
+// ==========================================
+// SIGNUP PAGE
+// ==========================================
+
+class SignupPage extends StatefulWidget {
+  const SignupPage({super.key});
+
+  @override
+  State<SignupPage> createState() => _SignupPageState();
+}
+
+class _SignupPageState extends State<SignupPage> {
+
+  final nameController = TextEditingController();
+  final emailController = TextEditingController();
+  final passwordController = TextEditingController();
+
+  bool loading = false;
+  bool obscurePassword = true;
+
+  void showMessage(String message) {
+    if (!mounted) return;
+
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(content: Text(message)),
+    );
+  }
+
+  Future<void> signup() async {
+
+    final name = nameController.text.trim();
+    final email = emailController.text.trim();
+    final password = passwordController.text;
+
+    if (name.isEmpty || email.isEmpty || password.isEmpty) {
+      showMessage('सबै विवरण भर्नुहोस्');
+      return;
+    }
+
+    if (name.length > 40) {
+      showMessage('नाम ४० अक्षरभन्दा कम राख्नुहोस्');
+      return;
+    }
+
+    if (password.length < 6) {
+      showMessage('Password कम्तीमा ६ अक्षरको हुनुपर्छ');
+      return;
+    }
+
+    FocusScope.of(context).unfocus();
+
+    setState(() => loading = true);
+
+    try {
+
+      final credential = await FirebaseAuth.instance
+          .createUserWithEmailAndPassword(
+        email: email,
+        password: password,
+      );
+
+      await FirebaseAuth.instance.currentUser?.getIdToken(true);
+
+      final user = credential.user;
+
+      if (user == null) {
+        throw Exception('Account बनाउन सकिएन');
+      }
+
+      await user.updateDisplayName(name);
+
+      await FirebaseFirestore.instance
+          .collection('publicProfiles')
+          .doc(user.uid)
+          .set({
+        'uid': user.uid,
+        'name': name,
+        'email': email,
+        'photoUrl': '',
+        'photoBase64': '',
+        'aboutMe': '',
+        'createdAt': FieldValue.serverTimestamp(),
+      });
+
+      if (!mounted) return;
+
+      showMessage('Account सफलतापूर्वक बन्यो');
+
+      Navigator.pop(context);
+
+    } on FirebaseAuthException catch (e) {
+
+      showMessage(e.message ?? 'Signup असफल भयो');
+
+    } on FirebaseException catch (e) {
+
+      showMessage(e.message ?? 'Profile सुरक्षित गर्न सकिएन');
+
+    } catch (e) {
+
+      showMessage('केही समस्या भयो');
+
+    } finally {
+
+      if (mounted) {
+        setState(() => loading = false);
+      }
+    }
+  }
+
+  @override
+  void dispose() {
+    nameController.dispose();
+    emailController.dispose();
+    passwordController.dispose();
+
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+
+    return Scaffold(
+      resizeToAvoidBottomInset: true,
+
+      appBar: AppBar(
+        title: const Text('Create Account'),
+      ),
+
+      body: SafeArea(
+        child: SingleChildScrollView(
+          keyboardDismissBehavior:
+              ScrollViewKeyboardDismissBehavior.onDrag,
+
+          padding: const EdgeInsets.all(22),
+
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+
+            children: [
+
+              const SizedBox(height: 15),
+
+              const Icon(
+                Icons.person_add_alt_1_rounded,
+                size: 65,
+                color: Colors.red,
+              ),
+
+              const SizedBox(height: 12),
+
+              const Text(
+                'Join Bichar',
+                textAlign: TextAlign.center,
+
+                style: TextStyle(
+                  fontSize: 27,
+                  fontWeight: FontWeight.bold,
+                ),
+              ),
+
+              const SizedBox(height: 28),
+
+              TextField(
+                controller: nameController,
+                textCapitalization: TextCapitalization.words,
+                textInputAction: TextInputAction.next,
+
+                decoration: const InputDecoration(
+                  labelText: 'Full Name',
+                  prefixIcon: Icon(Icons.person_outline),
+                ),
+              ),
+
+              const SizedBox(height: 15),
+
+              TextField(
+                controller: emailController,
+                keyboardType: TextInputType.emailAddress,
+                textInputAction: TextInputAction.next,
+
+                decoration: const InputDecoration(
+                  labelText: 'Email',
+                  prefixIcon: Icon(Icons.email_outlined),
+                ),
+              ),
+
+              const SizedBox(height: 15),
+
+              TextField(
+                controller: passwordController,
+                obscureText: obscurePassword,
+                textInputAction: TextInputAction.done,
+
+                onSubmitted: (_) {
+                  if (!loading) signup();
+                },
+
+                decoration: InputDecoration(
+                  labelText: 'Password',
+
+                  prefixIcon: const Icon(
+                    Icons.lock_outline,
+                  ),
+
+                  suffixIcon: IconButton(
+                    onPressed: () {
+                      setState(() {
+                        obscurePassword = !obscurePassword;
+                      });
+                    },
+
+                    icon: Icon(
+                      obscurePassword
+                          ? Icons.visibility_off
+                          : Icons.visibility,
+                    ),
+                  ),
+                ),
+              ),
+
+              const SizedBox(height: 25),
+
+              SizedBox(
+                height: 50,
+
+                child: ElevatedButton(
+                  onPressed: loading ? null : signup,
+
+                  child: loading
+                      ? const SizedBox(
+                          width: 22,
+                          height: 22,
+
+                          child: CircularProgressIndicator(
+                            color: Colors.white,
+                            strokeWidth: 2,
+                          ),
+                        )
+                      : const Text(
+                          'CREATE ACCOUNT',
+                          style: TextStyle(
+                            fontWeight: FontWeight.bold,
+                          ),
+                        ),
+                ),
+              ),
+
+              const SizedBox(height: 20),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+
+// ==========================================
+// END OF PART 2/10
+// ==========================================
+
