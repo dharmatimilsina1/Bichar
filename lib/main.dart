@@ -966,7 +966,7 @@ if (selectedImage != null) {
 
                   
 InkWell(
-  borderRadius: BorderRadius.circular(30),
+  borderRadius: BorderRadius.circular(24),
   onTap: () {
     Navigator.push(
       context,
@@ -976,49 +976,49 @@ InkWell(
     );
   },
   child: SizedBox(
-    width: 50,
-    height: 50,
+    width: 40,
+    height: 40,
     child: Stack(
       alignment: Alignment.center,
       children: [
         Container(
-          width: 48,
-          height: 48,
+          width: 38,
+          height: 38,
           decoration: BoxDecoration(
             shape: BoxShape.circle,
             border: Border.all(
               color: const Color(0xFFE50914),
-              width: 2.5,
+              width: 2,
             ),
           ),
         ),
         Container(
-          width: 39,
-          height: 39,
+          width: 31,
+          height: 31,
           decoration: BoxDecoration(
             shape: BoxShape.circle,
             border: Border.all(
               color: const Color(0xFFE50914),
-              width: 1.5,
+              width: 1.2,
             ),
           ),
         ),
         const Positioned(
-          left: 9,
-          top: 12,
+          left: 8,
+          top: 10,
           child: Icon(
             Icons.chat_bubble_rounded,
             color: Color(0xFFE50914),
-            size: 24,
+            size: 18,
           ),
         ),
         const Positioned(
-          right: 8,
-          bottom: 10,
+          right: 6,
+          bottom: 8,
           child: Icon(
             Icons.chat_bubble_rounded,
             color: Color(0xFFB00000),
-            size: 19,
+            size: 15,
           ),
         ),
       ],
