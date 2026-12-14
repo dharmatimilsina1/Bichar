@@ -1438,3 +1438,48 @@ batch.set(
 
 await batch.commit();
           
+
+try {
+  final batch = FirebaseFirestore.instance.batch();
+
+  final aboutData = {
+    'aboutMe': result,
+  };
+
+  batch.set(
+    FirebaseFirestore.instance
+        .collection('users')
+        .doc(user.uid),
+    aboutData,
+    SetOptions(merge: true),
+  );
+
+  batch.set(
+    FirebaseFirestore.instance
+        .collection('publicProfiles')
+        .doc(user.uid),
+    aboutData,
+    SetOptions(merge: true),
+  );
+
+  await batch.commit();
+
+  if (mounted) {
+    ScaffoldMessenger.of(context).showSnackBar(
+      const SnackBar(
+        content: Text('About Me सुरक्षित भयो'),
+      ),
+    );
+  }
+} catch (e) {
+  debugPrint('About Me Error: $e');
+
+  if (mounted) {
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text('सुरक्षित गर्न सकिएन: $e'),
+      ),
+    );
+  }
+}
+          
