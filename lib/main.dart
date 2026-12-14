@@ -1283,3 +1283,128 @@ if (hasPhoto) ...[
   ),
 ],
           
+
+Row(
+  children: [
+    Expanded(
+      child: TextButton(
+        style: TextButton.styleFrom(
+          padding: const EdgeInsets.symmetric(vertical: 7),
+          minimumSize: const Size(0, 55),
+          tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+        ),
+        onPressed: () => onAgree(agreedBy),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Icon(
+              Icons.thumb_up_alt_outlined,
+              size: 20,
+              color: hasAgreed ? Colors.red : Colors.grey,
+            ),
+            const SizedBox(height: 3),
+            Text(
+              'Agree',
+              style: TextStyle(
+                fontSize: 12,
+                color: hasAgreed ? Colors.red : Colors.grey,
+              ),
+            ),
+            Text(
+              '${agreedBy.length}',
+              style: const TextStyle(
+                fontSize: 11,
+                color: Colors.grey,
+              ),
+            ),
+          ],
+        ),
+      ),
+    ),
+
+    Expanded(
+      child: StreamBuilder<
+          QuerySnapshot<Map<String, dynamic>>>(
+        stream: post.reference
+            .collection('opinions')
+            .snapshots(),
+        builder: (context, snapshot) {
+          final count = snapshot.hasData
+              ? snapshot.data!.docs.length
+              : 0;
+
+          return TextButton(
+            style: TextButton.styleFrom(
+              padding: const EdgeInsets.symmetric(vertical: 7),
+              minimumSize: const Size(0, 55),
+              tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+            ),
+            onPressed: onOpinion,
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                const Icon(
+                  Icons.chat_bubble_outline,
+                  size: 20,
+                  color: Colors.grey,
+                ),
+                const SizedBox(height: 3),
+                const Text(
+                  'Opinion',
+                  style: TextStyle(
+                    fontSize: 12,
+                    color: Colors.grey,
+                  ),
+                ),
+                Text(
+                  '$count',
+                  style: const TextStyle(
+                    fontSize: 11,
+                    color: Colors.grey,
+                  ),
+                ),
+              ],
+            ),
+          );
+        },
+      ),
+    ),
+
+    Expanded(
+      child: TextButton(
+        style: TextButton.styleFrom(
+          padding: const EdgeInsets.symmetric(vertical: 7),
+          minimumSize: const Size(0, 55),
+          tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+        ),
+        onPressed: () => onSpread(text),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            const Icon(
+              Icons.share_outlined,
+              size: 20,
+              color: Colors.grey,
+            ),
+            const SizedBox(height: 3),
+            const Text(
+              'Spread',
+              style: TextStyle(
+                fontSize: 12,
+                color: Colors.grey,
+              ),
+            ),
+            Text(
+              '${data['spreadCount'] ?? 0}',
+              style: const TextStyle(
+                fontSize: 11,
+                color: Colors.grey,
+              ),
+            ),
+          ],
+        ),
+      ),
+    ),
+  ],
+),
+          
