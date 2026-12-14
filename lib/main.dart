@@ -1411,3 +1411,30 @@ Row(
   height: 12,
   thickness: 0.7,
 ), const SizedBox(height: 5),        
+
+final batch = FirebaseFirestore.instance.batch();
+
+final profileData = {
+  'uid': user.uid,
+  'name': user.displayName ?? 'User',
+  'photoBase64': photoBase64,
+};
+
+batch.set(
+  FirebaseFirestore.instance
+      .collection('publicProfiles')
+      .doc(user.uid),
+  profileData,
+  SetOptions(merge: true),
+);
+
+batch.set(
+  FirebaseFirestore.instance
+      .collection('users')
+      .doc(user.uid),
+  profileData,
+  SetOptions(merge: true),
+);
+
+await batch.commit();
+          
