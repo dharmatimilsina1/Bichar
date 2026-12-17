@@ -779,28 +779,44 @@ if (selectedImage != null) {
   }
 
   Future<void> toggleAgree(
-    DocumentReference<Map<String, dynamic>> postRef,
-    List<String> agreedBy,
-  ) async {
-    final user = FirebaseAuth.instance.currentUser;
+  DocumentReference<Map<String, dynamic>> postRef,
+  List<String> agreedBy,
+) async {
+  final user = FirebaseAuth.instance.currentUser;
 
-    if (user == null) return;
+  if (user == null) return;
 
-    try {
-      if (agreedBy.contains(user.uid)) {
-        await postRef.update({
-          'agreedBy': FieldValue.arrayRemove([user.uid]),
-        });
-      } else {
-        await postRef.update({
-          'agreedBy': FieldValue.arrayUnion([user.uid]),
-        });
-      }
-    } catch (e) {
-      if (mounted) {
-        showMessage('Agree गर्न सकिएन');
+  try {
+    final isRemoving = agreedBy.contains(user.uid);
+
+    if (isRemoving) {
+      await postRef.update({
+        'agreedBy': FieldValue.arrayRemove([user.uid]),
+      });
+    } else {
+      await postRef.update({
+        'agreedBy': FieldValue.arrayUnion([user.uid]),
+      });
+
+      final postSnapshot = await postRef.get();
+      final postData = postSnapshot.data();
+
+      if (postData != null) {
+        final ownerUid = postData['uid']?.toString() ?? '';
+
+        await sendNotification(
+          recipientUid: ownerUid,
+          type: 'agree',
+          message: '${user.displayName ?? 'कसैले'} तपाईंको Voice मा Agree गर्नुभयो।',
+          postId: postRef.id,
+        );
       }
     }
+  } catch (e) {
+    if (mounted) {
+      showMessage('Agree गर्न सकिएन');
+    }
+  }
   }
 
   Future<void> spreadPost(
