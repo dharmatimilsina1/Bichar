@@ -598,6 +598,20 @@ class HomePage extends StatefulWidget {
 }
 
 class _HomePageState extends State<HomePage> {
+    Future<void> sendNotification({
+  required String recipientUid,
+  required String type,
+  required String message,
+  String? postId,
+}) async {
+  final user = FirebaseAuth.instance.currentUser;
+
+  if (user == null ||
+      recipientUid.isEmpty ||
+      recipientUid == user.uid) {
+    return;
+  }
+        
   int selectedIndex = 0;
 
   final List<String> titles = [
