@@ -3756,3 +3756,191 @@ class SettingsPage extends StatelessWidget {
 // ==========================================
 // खण्ड ८ समाप्त
 // ==========================================
+
+// खण्ड ९: EXPLORE र PEOPLE / VOICES
+// EXPLORE PAGE
+
+class ExplorePage extends StatelessWidget {
+  const ExplorePage({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    return DefaultTabController(
+      length: 2,
+      child: Column(
+        children: [
+          const Material(
+            color: Colors.black,
+            child: TabBar(
+              tabs: [
+                Tab(text: 'People'),
+                Tab(text: 'Voices'),
+              ],
+              indicatorColor: Colors.red,
+              labelColor: Colors.white,
+              unselectedLabelColor: Colors.white70,
+            ),
+          ),
+          const Expanded(
+            child: TabBarView(
+              children: [
+                ExplorePeopleTab(),
+                ExploreVoicesTab(),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+// EXPLORE PEOPLE
+
+class ExplorePeopleTab extends StatelessWidget {
+  const ExplorePeopleTab({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    return StreamBuilder<QuerySnapshot<Map<String, dynamic>>>(
+      stream: FirebaseFirestore.instance
+          .collection('publicProfiles')
+          .orderBy('createdAt', descending: true)
+          .snapshots(),
+      builder: (context, snapshot) {
+        if (snapshot.hasError) {
+          return const Center(
+            child: Text('People देखाउन समस्या भयो'),
+          );
+        }
+
+        if (!snapshot.hasData) {
+          return const Center(
+            child: CircularProgressIndicator(),
+          );
+        }
+
+        final profiles = snapshot.data!.docs;
+
+        if (profiles.isEmpty) {
+          return const Center(
+            child: Text('कुनै People भेटिएन'),
+          );
+        }
+
+        return ListView.builder(
+          itemCount: profiles.length,
+          itemBuilder: (context, index) {
+            final profile = profiles[index].data();
+
+            final name = profile['name']?.toString() ?? 'User';
+            final aboutMe = profile['aboutMe']?.toString() ?? '';
+
+            final photoUrl =
+                profile['photoUrl']?.toString() ?? '';
+
+            final photoBase64 =
+                profile['photoBase64']?.toString() ?? '';
+
+            ImageProvider? profileImage;
+
+            if (photoBase64.isNotEmpty) {
+              try {
+                profileImage = MemoryImage(
+                  base64Decode(photoBase64),
+                );
+              } catch (_) {
+                profileImage = null;
+              }
+            } else if (photoUrl.isNotEmpty) {
+              profileImage = NetworkImage(photoUrl);
+            }
+
+            return ListTile(
+              leading: CircleAvatar(
+                backgroundImage: profileImage,
+                child: profileImage == null
+                    ? const Icon(Icons.person)
+                    : null,
+              ),
+              title: Text(name),
+              subtitle: aboutMe.isNotEmpty
+                  ? Text(
+                      aboutMe,
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                    )
+                  : const Text('No bio'),
+            );
+          },
+        );
+      },
+    );
+  }
+}
+
+// EXPLORE VOICES
+
+class ExploreVoicesTab extends StatelessWidget {
+  const ExploreVoicesTab({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    return StreamBuilder<QuerySnapshot<Map<String, dynamic>>>(
+      stream: FirebaseFirestore.instance
+          .collection('posts')
+          .orderBy('createdAt', descending: true)
+          .limit(50)
+          .snapshots(),
+      builder: (context, snapshot) {
+        if (snapshot.hasError) {
+          return const Center(
+            child: Text('Voices देखाउन समस्या भयो'),
+          );
+        }
+
+        if (!snapshot.hasData) {
+          return const Center(
+            child: CircularProgressIndicator(),
+          );
+        }
+
+        final posts = snapshot.data!.docs;
+
+        if (posts.isEmpty) {
+          return const Center(
+            child: Text('कुनै Voices भेटिएन'),
+          );
+        }
+
+        return ListView.builder(
+          itemCount: posts.length,
+          itemBuilder: (context, index) {
+            final post = posts[index].data();
+
+            final name = post['name']?.toString() ?? 'User';
+            final text = post['text']?.toString() ?? '';
+
+            return Card(
+              margin: const EdgeInsets.symmetric(
+                horizontal: 12,
+                vertical: 6,
+              ),
+              child: ListTile(
+                leading: const CircleAvatar(
+                  child: Icon(Icons.person),
+                ),
+                title: Text(name),
+                subtitle: Text(text),
+              ),
+            );
+          },
+        );
+      },
+    );
+  }
+}
+
+// ==========================================
+// खण्ड ९ समाप्त
+// ==========================================
