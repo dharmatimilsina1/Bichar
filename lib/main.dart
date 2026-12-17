@@ -171,6 +171,38 @@ class _LoginPageState extends State<LoginPage> {
       SnackBar(content: Text(message)),
     );
   }
+    Future<void> sendNotification({
+  required String recipientUid,
+  required String type,
+  required String message,
+  String? postId,
+}) async {
+  final user = FirebaseAuth.instance.currentUser;
+
+  if (user == null ||
+      recipientUid.isEmpty ||
+      recipientUid == user.uid) {
+    return;
+  }
+
+  try {
+    await FirebaseFirestore.instance
+        .collection('notifications')
+        .doc(recipientUid)
+        .collection('items')
+        .add({
+      'type': type,
+      'fromUid': user.uid,
+      'fromName': user.displayName ?? 'User',
+      'message': message,
+      'postId': postId,
+      'isRead': false,
+      'createdAt': FieldValue.serverTimestamp(),
+    });
+  } catch (e) {
+    debugPrint('Notification error: $e');
+  }
+    }
 
   @override
   void dispose() {
