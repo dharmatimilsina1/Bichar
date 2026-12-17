@@ -4158,14 +4158,114 @@ class ActivityPage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return const Center(
-      child: Text(
-        'Your activity will appear here',
-        style: TextStyle(
-          color: Colors.grey,
-          fontSize: 16,
-        ),
-      ),
+    final user = FirebaseAuth.instance.currentUser;
+
+    if (user == null) {
+      return const Center(
+        child: Text('कृपया Login गर्नुहोस्'),
+      );
+    }
+
+    return StreamBuilder<QuerySnapshot<Map<String, dynamic>>>(
+      stream: FirebaseFirestore.instance
+          .collection('notifications')
+          .doc(user.uid)
+          .collection('items')
+          .orderBy('createdAt', descending: true)
+          .snapshots(),
+      builder: (context, snapshot) {
+        if (snapshot.hasError) {
+          return const Center(
+            child: Text('Notification लोड गर्न सकिएन'),
+          );
+        }
+
+        if (snapshot.connectionState == ConnectionState.waiting) {
+          return const Center(
+            child: CircularProgressIndicator(),
+          );
+        }
+
+        final notifications = snapshot.data?.docs ?? [];
+
+        if (notifications.isEmpty) {
+          return const Center(
+            child: Text(
+              'अहिलेसम्म कुनै Notification छैन',
+              style: TextStyle(color: Colors.grey),
+            ),
+          );
+        }
+
+        return ListView.builder(
+          itemCount: notifications.length,
+          itemBuilder: (context, index) {
+            final doc = notifications[index];
+            final data = doc.data();
+
+            final isRead = data['isRead'] == true;
+            final name = data['fromName'] ?? 'User';
+            final message = data['message'] ?? '';
+            final type = data['type'] ?? '';
+
+            IconData notificationIcon = Icons.notifications;
+            Color iconColor = Colors.red;
+
+            if (type == 'agree') {
+              notificationIcon = Icons.thumb_up_alt_outlined;
+            } else if (type == 'opinion') {
+              notificationIcon = Icons.chat_bubble_outline;
+            } else if (type == 'follow') {
+              notificationIcon = Icons.person_add_alt_1;
+            }
+
+            return ListTile(
+              tileColor: isRead
+                  ? Colors.white
+                  : Colors.red.withValues(alpha: 0.06),
+              leading: CircleAvatar(
+                backgroundColor: Colors.red.withValues(alpha: 0.12),
+                child: Icon(
+                  notificationIcon,
+                  color: iconColor,
+                ),
+              ),
+              title: Text(
+                name,
+                style: TextStyle(
+                  fontWeight:
+                      isRead ? FontWeight.normal : FontWeight.bold,
+                ),
+              ),
+              subtitle: Text(message),
+              trailing: isRead
+                  ? null
+                  : const Icon(
+                      Icons.circle,
+                      color: Colors.red,
+                      size: 10,
+                    ),
+              onTap: () async {
+                if (!isRead) {
+                  await doc.reference.update({
+                    'isRead': true,
+                  });
+                }
+
+                final postId = data['postId']?.toString();
+
+                if (postId != null && postId.isNotEmpty) {
+                  ScaffoldMessenger.of(context).showSnackBar(
+                    const SnackBar(
+                      content: Text('Notification पढियो'),
+                    ),
+                  );
+                }
+              },
+            );
+          },
+        );
+      },
     );
   }
 }
