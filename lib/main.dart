@@ -3944,3 +3944,132 @@ class ExploreVoicesTab extends StatelessWidget {
 // ==========================================
 // खण्ड ९ समाप्त
 // ==========================================
+
+// ======================================================
+// खण्ड १०: TOP DEBATES र ACTIVITY
+// ======================================================
+
+// TOP DEBATES PAGE
+
+class TopDebatesPage extends StatelessWidget {
+  const TopDebatesPage({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    return StreamBuilder<QuerySnapshot<Map<String, dynamic>>>(
+      stream: FirebaseFirestore.instance
+          .collection('posts')
+          .orderBy('createdAt', descending: true)
+          .limit(100)
+          .snapshots(),
+      builder: (context, snapshot) {
+        if (snapshot.hasError) {
+          return const Center(
+            child: Text('Top Debates देखाउन समस्या भयो'),
+          );
+        }
+
+        if (!snapshot.hasData) {
+          return const Center(
+            child: CircularProgressIndicator(),
+          );
+        }
+
+        final posts = snapshot.data!.docs.toList();
+
+        posts.sort((a, b) {
+          final aCount = a.data()['agreedBy'] is List
+              ? (a.data()['agreedBy'] as List).length
+              : 0;
+
+          final bCount = b.data()['agreedBy'] is List
+              ? (b.data()['agreedBy'] as List).length
+              : 0;
+
+          return bCount.compareTo(aCount);
+        });
+
+        if (posts.isEmpty) {
+          return const Center(
+            child: Text('कुनै Voices भेटिएन'),
+          );
+        }
+
+        return ListView.builder(
+          itemCount: posts.length,
+          padding: const EdgeInsets.symmetric(vertical: 5),
+          itemBuilder: (context, index) {
+            final data = posts[index].data();
+
+            final name = data['name']?.toString() ?? 'User';
+            final text = data['text']?.toString() ?? '';
+
+            final agrees = data['agreedBy'] is List
+                ? (data['agreedBy'] as List).length
+                : 0;
+
+            return Card(
+              margin: const EdgeInsets.symmetric(
+                horizontal: 10,
+                vertical: 4,
+              ),
+              child: ListTile(
+                dense: true,
+                leading: CircleAvatar(
+                  child: Text('${index + 1}'),
+                ),
+                title: Text(name),
+                subtitle: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      text,
+                      maxLines: 4,
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                    const SizedBox(height: 5),
+                    Row(
+                      children: [
+                        const Icon(
+                          Icons.thumb_up_alt_outlined,
+                          size: 16,
+                        ),
+                        const SizedBox(width: 5),
+                        Text('$agrees Agree'),
+                      ],
+                    ),
+                  ],
+                ),
+              ),
+            );
+          },
+        );
+      },
+    );
+  }
+}
+
+// ======================================================
+// ACTIVITY PAGE
+// ======================================================
+
+class ActivityPage extends StatelessWidget {
+  const ActivityPage({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    return const Center(
+      child: Text(
+        'Your activity will appear here',
+        style: TextStyle(
+          color: Colors.grey,
+          fontSize: 16,
+        ),
+      ),
+    );
+  }
+}
+
+// ======================================================
+// खण्ड १० समाप्त
+// ======================================================
