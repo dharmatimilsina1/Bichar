@@ -1509,12 +1509,12 @@ class _SamvadPageState extends State<SamvadPage> {
               return const SizedBox.shrink();
             }
 
-            return FutureBuilder<
-                DocumentSnapshot<Map<String, dynamic>>>(
-              future: db
-                  .collection('publicProfiles')
-                  .doc(otherUid)
-                  .get(),
+                        return FutureBuilder<
+                List<DocumentSnapshot<Map<String, dynamic>>>>(
+              future: Future.wait([
+                db.collection('publicProfiles').doc(otherUid).get(),
+                db.collection('users').doc(otherUid).get(),
+              ]),
               builder: (context, profileSnapshot) {
                 if (!profileSnapshot.hasData) {
                   return const ListTile(
@@ -1522,20 +1522,31 @@ class _SamvadPageState extends State<SamvadPage> {
                   );
                 }
 
-                final profile =
-                    profileSnapshot.data!.data();
+                final publicProfile =
+                    profileSnapshot.data![0].data() ?? {};
 
-                final name = profile?['name'] ?? 'User';
-                final photoUrl =
-                    profile?['photoUrl'] ?? '';
+                final userProfile =
+                    profileSnapshot.data![1].data() ?? {};
+
+                final name = (
+                  publicProfile['name'] ??
+                  userProfile['name'] ??
+                  userProfile['displayName'] ??
+                  'नाम उपलब्ध छैन'
+                ).toString();
+
+                final photoUrl = (
+                  publicProfile['photoUrl'] ??
+                  userProfile['photoUrl'] ??
+                  ''
+                ).toString();
 
                 return ListTile(
                   leading: CircleAvatar(
-                    backgroundImage:
-                        photoUrl.toString().isNotEmpty
-                            ? NetworkImage(photoUrl)
-                            : null,
-                    child: photoUrl.toString().isEmpty
+                    backgroundImage: photoUrl.isNotEmpty
+                        ? NetworkImage(photoUrl)
+                        : null,
+                    child: photoUrl.isEmpty
                         ? const Icon(Icons.person)
                         : null,
                   ),
@@ -1565,11 +1576,6 @@ class _SamvadPageState extends State<SamvadPage> {
                 );
               },
             );
-          },
-        );
-      },
-    );
-  }
 
   @override
   void dispose() {
