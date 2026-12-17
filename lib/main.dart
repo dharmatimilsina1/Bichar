@@ -1145,3 +1145,1259 @@ if (selectedImage != null) {
     );
   }
 }
+
+// खण्ड ३: SAMVAD CHAT LIST र FOLLOWED USERS
+class SamvadPage extends StatefulWidget {
+  SamvadPage({super.key});
+
+  @override
+  State<SamvadPage> createState() => _SamvadPageState();
+}
+
+class _SamvadPageState extends State<SamvadPage> {
+  final FirebaseFirestore db = FirebaseFirestore.instance;
+  final TextEditingController searchController =
+      TextEditingController();
+
+  bool showNewChat = false;
+  String searchText = '';
+
+  String get uid => FirebaseAuth.instance.currentUser!.uid;
+
+  String conversationId(String otherUid) {
+    final ids = [uid, otherUid]..sort();
+    return '${ids[0]}_${ids[1]}';
+  }
+
+  Future<void> openChat(
+    BuildContext context,
+    String otherUid,
+    String name,
+    String photoUrl,
+  ) async {
+    final id = conversationId(otherUid);
+    final ref = db.collection('conversations').doc(id);
+
+    try {
+      final doc = await ref.get();
+
+      if (!doc.exists) {
+        await ref.set({
+          'members': [uid, otherUid],
+          'createdAt': FieldValue.serverTimestamp(),
+        });
+      }
+
+      if (!context.mounted) return;
+
+      Navigator.push(
+        context,
+        MaterialPageRoute(
+          builder: (_) => SamvadChatPage(
+            conversationId: id,
+            otherUid: otherUid,
+            otherName: name,
+            otherPhotoUrl: photoUrl,
+          ),
+        ),
+      );
+    } catch (e) {
+      if (!context.mounted) return;
+
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('संवाद खोल्न समस्या भयो: $e')),
+      );
+    }
+  }
+
+  Widget userTile(
+    BuildContext context,
+    String otherUid,
+  ) {
+    return FutureBuilder<DocumentSnapshot<Map<String, dynamic>>>(
+      future: db.collection('publicProfiles').doc(otherUid).get(),
+      builder: (context, snapshot) {
+        if (!snapshot.hasData) {
+          return const ListTile(
+            leading: CircleAvatar(
+              child: Icon(Icons.person),
+            ),
+            title: Text('लोड हुँदैछ...'),
+          );
+        }
+
+        final data = snapshot.data!.data();
+
+        if (data == null) {
+          return const SizedBox.shrink();
+        }
+
+        final name = data['name'] ?? 'User';
+        final photoUrl = data['photoUrl'] ?? '';
+
+        if (searchText.isNotEmpty &&
+            !name.toString().toLowerCase().contains(
+              searchText.toLowerCase(),
+            )) {
+          return const SizedBox.shrink();
+        }
+
+        return ListTile(
+          leading: CircleAvatar(
+            backgroundImage: photoUrl.toString().isNotEmpty
+                ? NetworkImage(photoUrl)
+                : null,
+            child: photoUrl.toString().isEmpty
+                ? const Icon(Icons.person)
+                : null,
+          ),
+          title: Text(
+            name,
+            style: const TextStyle(
+              fontWeight: FontWeight.bold,
+            ),
+          ),
+          subtitle: const Text('Follow गरेको प्रयोगकर्ता'),
+          trailing: const Icon(
+            Icons.chat_bubble_outline,
+            color: Colors.red,
+          ),
+          onTap: () {
+            openChat(context, otherUid, name, photoUrl);
+          },
+        );
+      },
+    );
+  }
+
+  Widget buildNewChat() {
+    return Column(
+      children: [
+        Padding(
+          padding: const EdgeInsets.all(16),
+          child: TextField(
+            controller: searchController,
+            onChanged: (value) {
+              setState(() {
+                searchText = value;
+              });
+            },
+            decoration: InputDecoration(
+              hintText: 'प्रयोगकर्ता खोज्नुहोस्...',
+              prefixIcon: const Icon(Icons.search),
+              border: OutlineInputBorder(
+                borderRadius: BorderRadius.circular(14),
+              ),
+            ),
+          ),
+        ),
+        Expanded(
+          child: StreamBuilder<
+              QuerySnapshot<Map<String, dynamic>>>(
+            stream: db
+                .collection('follows')
+                .where('followerUid', isEqualTo: uid)
+                .snapshots(),
+            builder: (context, snapshot) {
+              if (snapshot.connectionState ==
+                  ConnectionState.waiting) {
+                return const Center(
+                  child: CircularProgressIndicator(),
+                );
+              }
+
+              if (snapshot.hasError) {
+                return const Center(
+                  child: Text('प्रयोगकर्ता लोड गर्न समस्या भयो।'),
+                );
+              }
+
+              final follows = snapshot.data?.docs ?? [];
+
+              if (follows.isEmpty) {
+                return const Center(
+                  child: Text(
+                    'तपाईंले Follow गरेको प्रयोगकर्ता छैन।',
+                  ),
+                );
+              }
+
+              return ListView.builder(
+                itemCount: follows.length,
+                itemBuilder: (context, index) {
+                  final otherUid =
+                      follows[index].data()['followingUid'];
+
+                  return userTile(context, otherUid);
+                },
+              );
+            },
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget buildChatList() {
+    return StreamBuilder<
+        QuerySnapshot<Map<String, dynamic>>>(
+      stream: db
+          .collection('conversations')
+          .where('members', arrayContains: uid)
+          .snapshots(),
+      builder: (context, snapshot) {
+        if (snapshot.connectionState ==
+            ConnectionState.waiting) {
+          return const Center(
+            child: CircularProgressIndicator(),
+          );
+        }
+
+        if (snapshot.hasError) {
+          return const Center(
+            child: Text('Chat लोड गर्न समस्या भयो।'),
+          );
+        }
+
+        final chats = snapshot.data?.docs.toList() ?? [];
+        chats.sort((a, b) {
+          final aTime = a.data()['lastMessageAt'] ?? a.data()['createdAt'];
+          final bTime = b.data()['lastMessageAt'] ?? b.data()['createdAt'];
+          if (aTime is Timestamp && bTime is Timestamp) {
+            return bTime.compareTo(aTime);
+          }
+          if (aTime is Timestamp) return -1;
+          if (bTime is Timestamp) return 1;
+          return 0;
+        });
+
+        if (chats.isEmpty) {
+          return const Center(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Icon(
+                  Icons.chat_bubble_outline,
+                  size: 55,
+                  color: Colors.grey,
+                ),
+                SizedBox(height: 12),
+                Text(
+                  'अहिलेसम्म कुनै संवाद छैन।',
+                  style: TextStyle(fontSize: 16),
+                ),
+                Text('New Chat थिचेर संवाद सुरु गर्नुहोस्।'),
+              ],
+            ),
+          );
+        }
+
+        return ListView.builder(
+          itemCount: chats.length,
+          itemBuilder: (context, index) {
+            final data = chats[index].data();
+            final members = List<String>.from(
+              data['members'] ?? [],
+            );
+
+            final otherUid = members.firstWhere(
+              (id) => id != uid,
+              orElse: () => '',
+            );
+
+            if (otherUid.isEmpty) {
+              return const SizedBox.shrink();
+            }
+
+            return FutureBuilder<
+                DocumentSnapshot<Map<String, dynamic>>>(
+              future: db
+                  .collection('publicProfiles')
+                  .doc(otherUid)
+                  .get(),
+              builder: (context, profileSnapshot) {
+                if (!profileSnapshot.hasData) {
+                  return const ListTile(
+                    title: Text('लोड हुँदैछ...'),
+                  );
+                }
+
+                final profile =
+                    profileSnapshot.data!.data();
+
+                final name = profile?['name'] ?? 'User';
+                final photoUrl =
+                    profile?['photoUrl'] ?? '';
+
+                return ListTile(
+                  leading: CircleAvatar(
+                    backgroundImage:
+                        photoUrl.toString().isNotEmpty
+                            ? NetworkImage(photoUrl)
+                            : null,
+                    child: photoUrl.toString().isEmpty
+                        ? const Icon(Icons.person)
+                        : null,
+                  ),
+                  title: Text(
+                    name,
+                    style: const TextStyle(
+                      fontWeight: FontWeight.bold,
+                    ),
+                  ),
+                  subtitle: Text(
+                    data['lastMessage'] ?? 'संवाद सुरु गर्नुहोस्',
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                  trailing: const Icon(
+                    Icons.arrow_forward_ios,
+                    size: 16,
+                  ),
+                  onTap: () {
+                    openChat(
+                      context,
+                      otherUid,
+                      name,
+                      photoUrl,
+                    );
+                  },
+                );
+              },
+            );
+          },
+        );
+      },
+    );
+  }
+
+  @override
+  void dispose() {
+    searchController.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      appBar: AppBar(
+        backgroundColor: Colors.black,
+        foregroundColor: Colors.white,
+        title: Text(
+          showNewChat ? 'New Chat' : 'Samvad',
+        ),
+        actions: [
+          IconButton(
+            tooltip: showNewChat ? 'Chat List' : 'New Chat',
+            onPressed: () {
+              setState(() {
+                showNewChat = !showNewChat;
+                searchText = '';
+                searchController.clear();
+              });
+            },
+            icon: Icon(
+              showNewChat ? Icons.arrow_back : Icons.add_comment,
+              color: Colors.red,
+            ),
+          ),
+        ],
+      ),
+      body: showNewChat ? buildNewChat() : buildChatList(),
+    );
+  }
+}
+
+// खण्ड ४: SAMVAD REAL-TIME CHAT
+class SamvadChatPage extends StatefulWidget {
+  final String conversationId;
+  final String otherUid;
+  final String otherName;
+  final String otherPhotoUrl;
+
+  const SamvadChatPage({
+    super.key,
+    required this.conversationId,
+    required this.otherUid,
+    required this.otherName,
+    required this.otherPhotoUrl,
+  });
+
+  @override
+  State<SamvadChatPage> createState() =>
+      _SamvadChatPageState();
+}
+
+class _SamvadChatPageState extends State<SamvadChatPage> {
+  final FirebaseFirestore db = FirebaseFirestore.instance;
+  final TextEditingController messageController =
+      TextEditingController();
+
+  bool sending = false;
+
+  String get uid => FirebaseAuth.instance.currentUser!.uid;
+
+  Future<void> sendMessage() async {
+    final text = messageController.text.trim();
+
+    if (text.isEmpty || sending) return;
+
+    setState(() {
+      sending = true;
+    });
+
+    try {
+      final conversation = db
+          .collection('conversations')
+          .doc(widget.conversationId);
+
+      final batch = db.batch();
+
+      final message = conversation.collection('messages').doc();
+
+      batch.set(message, {
+        'senderId': uid,
+        'text': text,
+        'createdAt': FieldValue.serverTimestamp(),
+      });
+
+      batch.update(conversation, {
+        'lastMessage': text,
+        'lastMessageAt': FieldValue.serverTimestamp(),
+        'lastSenderId': uid,
+      });
+
+      await batch.commit();
+
+      messageController.clear();
+    } catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text('सन्देश पठाउन समस्या भयो: $e'),
+          ),
+        );
+      }
+    } finally {
+      if (mounted) {
+        setState(() {
+          sending = false;
+        });
+      }
+    }
+  }
+
+  @override
+  void dispose() {
+    messageController.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final messages = db
+        .collection('conversations')
+        .doc(widget.conversationId)
+        .collection('messages')
+        .orderBy('createdAt', descending: true)
+        .limit(100)
+        .snapshots();
+
+    return Scaffold(
+      appBar: AppBar(
+        backgroundColor: Colors.black,
+        foregroundColor: Colors.white,
+        title: Row(
+          children: [
+            CircleAvatar(
+              radius: 18,
+              backgroundImage:
+                  widget.otherPhotoUrl.isNotEmpty
+                      ? NetworkImage(widget.otherPhotoUrl)
+                      : null,
+              child: widget.otherPhotoUrl.isEmpty
+                  ? const Icon(Icons.person)
+                  : null,
+            ),
+            const SizedBox(width: 10),
+            Expanded(
+              child: Text(
+                widget.otherName,
+                overflow: TextOverflow.ellipsis,
+              ),
+            ),
+          ],
+        ),
+      ),
+      body: Column(
+        children: [
+          Expanded(
+            child: StreamBuilder<
+                QuerySnapshot<Map<String, dynamic>>>(
+              stream: messages,
+              builder: (context, snapshot) {
+                if (snapshot.connectionState ==
+                    ConnectionState.waiting) {
+                  return const Center(
+                    child: CircularProgressIndicator(),
+                  );
+                }
+
+                if (snapshot.hasError) {
+                  return const Center(
+                    child: Text('सन्देश लोड गर्न समस्या भयो।'),
+                  );
+                }
+
+                final docs = snapshot.data?.docs ?? [];
+
+                if (docs.isEmpty) {
+                  return const Center(
+                    child: Text('संवाद सुरु गर्नुहोस्।'),
+                  );
+                }
+
+                return ListView.builder(
+                  reverse: true,
+                  padding: const EdgeInsets.fromLTRB(12, 8, 12, 8),
+                  itemCount: docs.length,
+                  itemBuilder: (context, index) {
+                    final data = docs[index].data();
+                    final mine = data['senderId'] == uid;
+
+                    return Align(
+                      alignment: mine
+                          ? Alignment.centerRight
+                          : Alignment.centerLeft,
+                      child: Container(
+                        constraints: BoxConstraints(
+                          maxWidth:
+                              MediaQuery.of(context).size.width * 0.75,
+                        ),
+                        margin: const EdgeInsets.symmetric(vertical: 3),
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 14,
+                          vertical: 9,
+                        ),
+                        decoration: BoxDecoration(
+                          color: mine
+                              ? Colors.red
+                              : Colors.grey.shade200,
+                          borderRadius: BorderRadius.circular(16),
+                        ),
+                        child: Text(
+                          data['text'] ?? '',
+                          style: TextStyle(
+                            color: mine
+                                ? Colors.white
+                                : Colors.black,
+                            fontSize: 16,
+                          ),
+                        ),
+                      ),
+                    );
+                  },
+                );
+              },
+            ),
+          ),
+          SafeArea(
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(9, 5, 9, 5),
+              child: Row(
+                children: [
+                  Expanded(
+                    child: TextField(
+                      controller: messageController,
+                      minLines: 1,
+                      maxLines: 5,
+                      textCapitalization:
+                          TextCapitalization.sentences,
+                      decoration: InputDecoration(
+                        hintText: 'सन्देश लेख्नुहोस्...',
+                        filled: true,
+                        fillColor: Colors.grey.shade100,
+                        contentPadding:
+                            const EdgeInsets.symmetric(
+                          horizontal: 16,
+                          vertical: 10,
+                        ),
+                        border: OutlineInputBorder(
+                          borderRadius:
+                              BorderRadius.circular(25),
+                          borderSide: BorderSide.none,
+                        ),
+                      ),
+                      onSubmitted: (_) => sendMessage(),
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+                  IconButton(
+                    onPressed: sending ? null : sendMessage,
+                    icon: const Icon(
+                      Icons.send,
+                      color: Colors.red,
+                      size: 29,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+// खण्ड ५: POST CARD, AGREE, OPINION र SPREAD
+// POST CARD
+// ==========================================
+
+class PostCard extends StatelessWidget {
+  final QueryDocumentSnapshot<Map<String, dynamic>> post;
+  final ValueChanged<List<String>> onAgree;
+  final VoidCallback onOpinion;
+  final ValueChanged<String> onSpread;
+
+  const PostCard({
+    super.key,
+    required this.post,
+    required this.onAgree,
+    required this.onOpinion,
+    required this.onSpread,
+  });
+
+  // EDIT POST
+
+  Future<void> editPost(BuildContext context) async {
+    final controller = TextEditingController(
+      text: post.data()['text']?.toString() ?? '',
+    );
+
+    final result = await showDialog<String>(
+      context: context,
+      builder: (dialogContext) {
+        return AlertDialog(
+          title: const Text('Edit Voice'),
+          content: TextField(
+            controller: controller,
+            maxLines: 5,
+            maxLength: 2000,
+            decoration: const InputDecoration(
+              hintText: 'Edit your voice...',
+              border: OutlineInputBorder(),
+            ),
+          ),
+          actions: [
+            TextButton(
+              onPressed: () {
+                Navigator.pop(dialogContext);
+              },
+              child: const Text('Cancel'),
+            ),
+            ElevatedButton(
+              onPressed: () {
+                Navigator.pop(
+                  dialogContext,
+                  controller.text.trim(),
+                );
+              },
+              child: const Text('Save'),
+            ),
+          ],
+        );
+      },
+    );
+
+    controller.dispose();
+
+    if (result == null || result.isEmpty) return;
+
+    try {
+      await post.reference.update({
+        'text': result,
+      });
+    } catch (e) {
+      if (context.mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text('पोस्ट Edit गर्न सकिएन'),
+          ),
+        );
+      }
+    }
+  }
+
+  // ==========================================
+  // DELETE POST
+  // ==========================================
+
+  Future<void> deletePost(BuildContext context) async {
+    final confirm = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) {
+        return AlertDialog(
+          title: const Text('Delete Voice?'),
+          content: const Text(
+            'के तपाईं यो पोस्ट हटाउन चाहनुहुन्छ?',
+          ),
+          actions: [
+            TextButton(
+              onPressed: () {
+                Navigator.pop(dialogContext, false);
+              },
+              child: const Text('Cancel'),
+            ),
+            ElevatedButton(
+              style: ElevatedButton.styleFrom(
+                backgroundColor: Colors.red,
+                foregroundColor: Colors.white,
+              ),
+              onPressed: () {
+                Navigator.pop(dialogContext, true);
+              },
+              child: const Text('Delete'),
+            ),
+          ],
+        );
+      },
+    );
+
+    if (confirm != true) return;
+
+    try {
+      await post.reference.delete();
+
+      if (context.mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text('पोस्ट हटाइयो'),
+          ),
+        );
+      }
+    } catch (e) {
+      if (context.mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text('पोस्ट हटाउन सकिएन'),
+          ),
+        );
+      }
+    }
+  }
+
+  // TIME AGO
+
+  String timeAgo(DateTime dateTime) {
+    final difference = DateTime.now().difference(dateTime);
+
+    if (difference.inSeconds < 60) {
+      return 'Just now';
+    } else if (difference.inMinutes < 60) {
+      return '${difference.inMinutes}m ago';
+    } else if (difference.inHours < 24) {
+      return '${difference.inHours}h ago';
+    } else if (difference.inDays < 7) {
+      return '${difference.inDays}d ago';
+    } else {
+      return '${dateTime.day}/${dateTime.month}/${dateTime.year}';
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final data = post.data();
+
+    final user = FirebaseAuth.instance.currentUser;
+    final currentUid = user?.uid ?? '';
+
+    final postUid = data['uid']?.toString() ?? '';
+    final name = data['name']?.toString() ?? 'User';
+    final createdAt = data['createdAt'] is Timestamp
+        ? (data['createdAt'] as Timestamp).toDate()
+        : null;
+    final text = data['text']?.toString() ?? '';
+    final photoPath = data['photoPath']?.toString() ?? '';
+    final photoUrl = data['photoUrl']?.toString() ?? '';
+
+    final agreedBy = data['agreedBy'] is List
+        ? List<String>.from(data['agreedBy'])
+        : <String>[];
+
+    final hasAgreed = agreedBy.contains(currentUid);
+    final isOwner = currentUid == postUid;
+    final followId = '${currentUid}_$postUid';
+
+    final hasPhoto = photoUrl.isNotEmpty ||
+        (photoPath.isNotEmpty && File(photoPath).existsSync());
+
+    return Card(
+      margin: const EdgeInsets.symmetric(
+        horizontal: 10,
+        vertical: 4,
+      ),
+      elevation: 1,
+      child: Padding(
+        padding: const EdgeInsets.all(10),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            // USER INFORMATION
+
+            Row(
+              children: [
+                StreamBuilder<DocumentSnapshot<Map<String, dynamic>>>(
+                  stream: FirebaseFirestore.instance
+                      .collection('publicProfiles')
+                      .doc(postUid)
+                      .snapshots(),
+                  builder: (context, snapshot) {
+                    final profileData = snapshot.data?.data();
+
+                    final photoUrl =
+                        profileData?['photoUrl']?.toString() ?? '';
+
+                    final photoBase64 =
+                        profileData?['photoBase64']?.toString() ?? '';
+
+                    ImageProvider? profileImage;
+
+                    if (photoBase64.isNotEmpty) {
+                      try {
+                        profileImage = MemoryImage(
+                          base64Decode(photoBase64),
+                        );
+                      } catch (_) {
+                        profileImage = null;
+                      }
+                    } else if (photoUrl.isNotEmpty) {
+                      profileImage = NetworkImage(photoUrl);
+                    }
+
+                    return CircleAvatar(
+                      radius: 21,
+                      backgroundColor: const Color(0xFFFFDAD6),
+                      backgroundImage: profileImage,
+                      child: profileImage == null
+                          ? const Icon(
+                              Icons.person,
+                              color: Colors.brown,
+                            )
+                          : null,
+                    );
+                  },
+                ),
+
+                const SizedBox(width: 10),
+
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        name,
+                        style: const TextStyle(
+                          fontWeight: FontWeight.bold,
+                          fontSize: 15,
+                        ),
+                      ),
+                      if (createdAt != null) ...[
+                        const SizedBox(height: 3),
+                        Text(
+                          timeAgo(createdAt),
+                          style: const TextStyle(
+                            color: Colors.grey,
+                            fontSize: 12,
+                          ),
+                        ),
+                      ],
+                    ],
+                  ),
+                ),
+
+                if (!isOwner &&
+                    currentUid.isNotEmpty &&
+                    postUid.isNotEmpty)
+                  StreamBuilder<DocumentSnapshot<Map<String, dynamic>>>(
+                    stream: FirebaseFirestore.instance
+                        .collection('follows')
+                        .doc(followId)
+                        .snapshots(),
+                    builder: (context, snapshot) {
+                      final isFollowing =
+                          snapshot.data?.exists ?? false;
+
+                      final followRef = FirebaseFirestore.instance
+                          .collection('follows')
+                          .doc(followId);
+
+                      return TextButton(
+                        onPressed: () async {
+                          try {
+                            if (isFollowing) {
+                              await followRef.delete();
+                            } else {
+                              await followRef.set({
+                                'followerUid': currentUid,
+                                'followingUid': postUid,
+                                'createdAt':
+                                    FieldValue.serverTimestamp(),
+                              });
+                            }
+                          } catch (e) {
+                            if (context.mounted) {
+                              ScaffoldMessenger.of(context).showSnackBar(
+                                const SnackBar(
+                                  content: Text('Follow गर्न सकिएन'),
+                                ),
+                              );
+                            }
+                          }
+                        },
+                        child: Text(
+                          isFollowing ? 'Following' : 'Follow',
+                          style: TextStyle(
+                            color: isFollowing ? Colors.grey : Colors.red,
+                            fontWeight: FontWeight.bold,
+                          ),
+                        ),
+                      );
+                    },
+                  ),
+
+                if (isOwner)
+                  PopupMenuButton<String>(
+                    onSelected: (value) {
+                      if (value == 'edit') {
+                        editPost(context);
+                      } else if (value == 'delete') {
+                        deletePost(context);
+                      }
+                    },
+                    itemBuilder: (context) => [
+                      const PopupMenuItem(
+                        value: 'edit',
+                        child: Row(
+                          children: [
+                            Icon(Icons.edit_outlined),
+                            SizedBox(width: 10),
+                            Text('Edit'),
+                          ],
+                        ),
+                      ),
+                      const PopupMenuItem(
+                        value: 'delete',
+                        child: Row(
+                          children: [
+                            Icon(
+                              Icons.delete_outline,
+                              color: Colors.red,
+                            ),
+                            SizedBox(width: 10),
+                            Text('Delete'),
+                          ],
+                        ),
+                      ),
+                    ],
+                  ),
+              ],
+            ),
+
+            const SizedBox(height: 7),
+
+            // POST TEXT
+
+            if (text.isNotEmpty)
+              Text(
+                text,
+                style: const TextStyle(
+                  fontSize: 14,
+                  height: 1.4,
+                ),
+              ),
+
+            // POST PHOTO
+
+            if (hasPhoto) ...[
+              const SizedBox(height: 7),
+              ClipRRect(
+                borderRadius: BorderRadius.circular(10),
+                child: photoUrl.isNotEmpty
+                    ? Image.network(
+                        photoUrl,
+                        width: double.infinity,
+                        height: 280,
+                        fit: BoxFit.contain,
+                        errorBuilder: (context, error, stackTrace) {
+                          return const SizedBox(
+                            height: 100,
+                            child: Center(
+                              child: Text('फोटो देखाउन सकिएन'),
+                            ),
+                          );
+                        },
+                      )
+                    : Image.file(
+                        File(photoPath),
+                        width: double.infinity,
+                        height: 280,
+                        fit: BoxFit.contain,
+                        errorBuilder: (context, error, stackTrace) {
+                          return const SizedBox(
+                            height: 100,
+                            child: Center(
+                              child: Text('फोटो देखाउन सकिएन'),
+                            ),
+                          );
+                        },
+                      ),
+              ),
+            ],
+
+            const SizedBox(height: 5),
+
+            // AGREE COUNT
+
+            const Divider(height: 12),
+
+            // POST ACTIONS
+
+            Row(
+              children: [
+                Expanded(
+                  child: TextButton(
+                    onPressed: () => onAgree(agreedBy),
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Icon(
+                          Icons.thumb_up_alt_outlined,
+                          color: hasAgreed ? Colors.red : Colors.grey,
+                        ),
+                        Text(
+                          'Agree',
+                          style: TextStyle(
+                            color: hasAgreed ? Colors.red : Colors.grey,
+                          ),
+                        ),
+                        Text(
+                          '${agreedBy.length}',
+                          style: const TextStyle(color: Colors.grey),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+
+                Expanded(
+                  child: StreamBuilder<QuerySnapshot<Map<String, dynamic>>>(
+                    stream: post.reference
+                        .collection('opinions')
+                        .snapshots(),
+                    builder: (context, snapshot) {
+                      final count = snapshot.hasData
+                          ? snapshot.data!.docs.length
+                          : 0;
+
+                      return TextButton(
+                        onPressed: onOpinion,
+                        child: Column(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            const Icon(
+                              Icons.chat_bubble_outline,
+                              color: Colors.grey,
+                            ),
+                            const Text(
+                              'Opinion',
+                              softWrap: false,
+                              style: TextStyle(color: Colors.grey),
+                            ),
+                            Text(
+                              '$count',
+                              style: const TextStyle(color: Colors.grey),
+                            ),
+                          ],
+                        ),
+                      );
+                    },
+                  ),
+                ),
+
+                Expanded(
+                  child: TextButton(
+                    onPressed: () => onSpread(text),
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        const Icon(
+                          Icons.share_outlined,
+                          color: Colors.grey,
+                        ),
+                        const Text(
+                          'Spread',
+                          softWrap: false,
+                          style: TextStyle(color: Colors.grey),
+                        ),
+                        Text(
+                          '${post.data()['spreadCount'] ?? 0}',
+                          style: const TextStyle(color: Colors.grey),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              ],
+            ),
+
+            const Divider(height: 10),
+
+            // RECENT OPINIONS
+
+            StreamBuilder<QuerySnapshot<Map<String, dynamic>>>(
+              stream: post.reference
+                  .collection('opinions')
+                  .orderBy('createdAt', descending: true)
+                  .limit(3)
+                  .snapshots(),
+              builder: (context, opinionSnapshot) {
+                if (opinionSnapshot.hasError) {
+                  debugPrint(
+                    'Opinion Error: ${opinionSnapshot.error}',
+                  );
+
+                  return Text(
+                    'Opinion त्रुटि: ${opinionSnapshot.error}',
+                    style: const TextStyle(color: Colors.red),
+                  );
+                }
+
+                if (!opinionSnapshot.hasData ||
+                    opinionSnapshot.data!.docs.isEmpty) {
+                  return const SizedBox.shrink();
+                }
+
+                final opinions = opinionSnapshot.data!.docs;
+
+                return Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    const Text(
+                      'Recent Opinions',
+                      style: TextStyle(
+                        fontWeight: FontWeight.bold,
+                        fontSize: 14,
+                      ),
+                    ),
+
+                    const SizedBox(height: 8),
+
+                    ...opinions.map((opinion) {
+                      final opinionData = opinion.data();
+
+                      final opinionName =
+                          opinionData['name']?.toString() ?? 'User';
+
+                      final opinionText =
+                          opinionData['text']?.toString() ?? '';
+
+                      return Padding(
+                        padding: const EdgeInsets.only(
+                          bottom: 10,
+                        ),
+                        child: Row(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            StreamBuilder<DocumentSnapshot<Map<String, dynamic>>>(
+                              stream: FirebaseFirestore.instance
+                                  .collection('publicProfiles')
+                                  .doc(
+                                    opinionData['uid']?.toString() ?? '',
+                                  )
+                                  .snapshots(),
+                              builder: (context, snapshot) {
+                                final profileData =
+                                    snapshot.data?.data();
+
+                                final photoUrl =
+                                    profileData?['photoUrl']?.toString() ??
+                                        '';
+
+                                final photoBase64 =
+                                    profileData?['photoBase64']?.toString() ??
+                                        '';
+
+                                ImageProvider? profileImage;
+
+                                if (photoBase64.isNotEmpty) {
+                                  try {
+                                    profileImage = MemoryImage(
+                                      base64Decode(photoBase64),
+                                    );
+                                  } catch (_) {
+                                    profileImage = null;
+                                  }
+                                } else if (photoUrl.isNotEmpty) {
+                                  profileImage = NetworkImage(photoUrl);
+                                }
+                                  return CircleAvatar(
+                                  radius: 15,
+                                  backgroundColor:
+                                      const Color(0xFFFFDAD6),
+                                  backgroundImage: profileImage,
+                                  child: profileImage == null
+                                      ? const Icon(
+                                          Icons.person,
+                                          size: 17,
+                                          color: Colors.brown,
+                                        )
+                                      : null,
+                                );
+                              },
+                            ),
+
+                            const SizedBox(width: 8),
+
+                            Expanded(
+                              child: Column(
+                                crossAxisAlignment:
+                                    CrossAxisAlignment.start,
+                                children: [
+                                  Text(
+                                    opinionName,
+                                    style: const TextStyle(
+                                      fontWeight: FontWeight.bold,
+                                      fontSize: 13,
+                                    ),
+                                  ),
+                                  const SizedBox(height: 3),
+                                  Text(
+                                    opinionText,
+                                    style: const TextStyle(
+                                      fontSize: 13,
+                                      height: 1.4,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ],
+                        ),
+                      );
+                    }),
+                  ],
+                );
+              },
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+// ==========================================
+// POST CARD समाप्त
+// ==========================================
+
