@@ -171,19 +171,6 @@ class _LoginPageState extends State<LoginPage> {
       SnackBar(content: Text(message)),
     );
   }
-    Future<void> sendNotification({
-  required String recipientUid,
-  required String type,
-  required String message,
-  String? postId,
-}) async {
-  final user = FirebaseAuth.instance.currentUser;
-
-  if (user == null ||
-      recipientUid.isEmpty ||
-      recipientUid == user.uid) {
-    return;
-  }
 
   try {
     await FirebaseFirestore.instance
