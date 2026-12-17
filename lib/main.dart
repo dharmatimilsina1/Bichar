@@ -1438,16 +1438,15 @@ class _SamvadPageState extends State<SamvadPage> {
     );
   }
 
+  
   Widget buildChatList() {
-    return StreamBuilder<
-        QuerySnapshot<Map<String, dynamic>>>(
+    return StreamBuilder<QuerySnapshot<Map<String, dynamic>>>(
       stream: db
           .collection('conversations')
           .where('members', arrayContains: uid)
           .snapshots(),
       builder: (context, snapshot) {
-        if (snapshot.connectionState ==
-            ConnectionState.waiting) {
+        if (snapshot.connectionState == ConnectionState.waiting) {
           return const Center(
             child: CircularProgressIndicator(),
           );
@@ -1460,9 +1459,13 @@ class _SamvadPageState extends State<SamvadPage> {
         }
 
         final chats = snapshot.data?.docs.toList() ?? [];
+
         chats.sort((a, b) {
-          final aTime = a.data()['lastMessageAt'] ?? a.data()['createdAt'];
-          final bTime = b.data()['lastMessageAt'] ?? b.data()['createdAt'];
+          final aTime =
+              a.data()['lastMessageAt'] ?? a.data()['createdAt'];
+          final bTime =
+              b.data()['lastMessageAt'] ?? b.data()['createdAt'];
+
           if (aTime is Timestamp && bTime is Timestamp) {
             return bTime.compareTo(aTime);
           }
@@ -1496,6 +1499,7 @@ class _SamvadPageState extends State<SamvadPage> {
           itemCount: chats.length,
           itemBuilder: (context, index) {
             final data = chats[index].data();
+
             final members = List<String>.from(
               data['members'] ?? [],
             );
@@ -1509,7 +1513,7 @@ class _SamvadPageState extends State<SamvadPage> {
               return const SizedBox.shrink();
             }
 
-                        return FutureBuilder<
+            return FutureBuilder<
                 List<DocumentSnapshot<Map<String, dynamic>>>>(
               future: Future.wait([
                 db.collection('publicProfiles').doc(otherUid).get(),
@@ -1519,6 +1523,12 @@ class _SamvadPageState extends State<SamvadPage> {
                 if (!profileSnapshot.hasData) {
                   return const ListTile(
                     title: Text('लोड हुँदैछ...'),
+                  );
+                }
+
+                if (profileSnapshot.hasError) {
+                  return const ListTile(
+                    title: Text('प्रोफाइल लोड गर्न समस्या भयो।'),
                   );
                 }
 
@@ -1576,7 +1586,13 @@ class _SamvadPageState extends State<SamvadPage> {
                 );
               },
             );
+          },
+        );
+      },
+    );
+  }
 
+    
   @override
   void dispose() {
     searchController.dispose();
