@@ -1016,10 +1016,19 @@ if (selectedImage != null) {
           ),
         ),
         if (isTypingOpinion) ...[
-          buildOpinionPostPreview(),
-          buildComposer(),
-          const Spacer(),
-        ] else ...[
+  Expanded(
+    child: SingleChildScrollView(
+      keyboardDismissBehavior:
+          ScrollViewKeyboardDismissBehavior.onDrag,
+      child: buildOpinionPostPreview(),
+    ),
+  ),
+
+  SafeArea(
+    top: false,
+    child: buildComposer(),
+  ),
+] else ...[
           Padding(
             padding: const EdgeInsets.fromLTRB(14, 2, 14, 7),
             child: Align(
