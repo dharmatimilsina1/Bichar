@@ -694,21 +694,34 @@ class _HomePageState extends State<HomePage> {
 
     try {
       if (isOpinion && activeOpinionPostId != null) {
-        await FirebaseFirestore.instance
-            .collection('posts')
-            .doc(activeOpinionPostId)
-            .collection('opinions')
-            .add({
-          'uid': user.uid,
-          'name': user.displayName ?? 'User',
-          'text': text,
-          'createdAt': FieldValue.serverTimestamp(),
-        });
+  final postRef = FirebaseFirestore.instance
+      .collection('posts')
+      .doc(activeOpinionPostId);
 
-        if (mounted) {
-          showMessage('Opinion प्रकाशित भयो');
-        }
-      } else {
+  final postSnapshot = await postRef.get();
+  final postData = postSnapshot.data();
+
+  await postRef.collection('opinions').add({
+    'uid': user.uid,
+    'name': user.displayName ?? 'User',
+    'text': text,
+    'createdAt': FieldValue.serverTimestamp(),
+  });
+
+  if (postData != null) {
+    await sendNotification(
+      recipientUid: postData['uid']?.toString() ?? '',
+      type: 'opinion',
+      message: '${user.displayName ?? 'कसैले'} तपाईंको Voice मा Opinion लेख्नुभयो।',
+      postId: activeOpinionPostId!,
+    );
+  }
+
+  if (mounted) {
+    showMessage('Opinion प्रकाशित भयो');
+  }
+      }
+        else {
           String? uploadedPhotoUrl;
 
 if (selectedImage != null) {
