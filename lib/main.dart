@@ -887,58 +887,88 @@ if (selectedImage != null) {
   }
 
   Widget buildOpinionPostPreview() {
-    final postId = activeOpinionPostId;
-    if (postId == null) return const SizedBox.shrink();
-    return StreamBuilder<DocumentSnapshot<Map<String, dynamic>>>(
-      stream: FirebaseFirestore.instance.collection('posts').doc(postId).snapshots(),
-      builder: (context, snapshot) {
-        final data = snapshot.data?.data();
-        if (data == null) {
-          return const Padding(
-            padding: EdgeInsets.all(8),
-            child: Text('सम्बन्धित पोस्ट लोड हुँदैछ...'),
-          );
-        }
-        final postText = data['text']?.toString() ?? '';
-        final photoUrl = data['photoUrl']?.toString() ?? '';
-        return Container(
-          margin: const EdgeInsets.fromLTRB(12, 4, 12, 2),
-          padding: const EdgeInsets.all(9),
-          decoration: BoxDecoration(
-            color: Colors.grey.shade100,
-            borderRadius: BorderRadius.circular(12),
-            border: Border.all(color: Colors.grey.shade300),
-          ),
-          child: Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              const Icon(Icons.reply, color: Colors.red, size: 20),
-              const SizedBox(width: 8),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Text(data['name']?.toString() ?? 'User', style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 13)),
-                    if (postText.isNotEmpty)
-                      Text(postText, maxLines: 3, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 13, height: 1.25)),
-                    if (photoUrl.isNotEmpty)
-                      Padding(
-                        padding: const EdgeInsets.only(top: 5),
-                        child: ClipRRect(
-                          borderRadius: BorderRadius.circular(7),
-                          child: Image.network(photoUrl, height: 48, width: 64, fit: BoxFit.cover,
-                            errorBuilder: (_, __, ___) => const SizedBox.shrink()),
-                        ),
-                      ),
-                  ],
+  final postId = activeOpinionPostId;
+  if (postId == null) return const SizedBox.shrink();
+
+  return StreamBuilder<DocumentSnapshot<Map<String, dynamic>>>(
+    stream: FirebaseFirestore.instance
+        .collection('posts')
+        .doc(postId)
+        .snapshots(),
+    builder: (context, snapshot) {
+      final data = snapshot.data?.data();
+
+      if (data == null) {
+        return const Center(
+          child: Text('सम्बन्धित पोस्ट लोड हुँदैछ...'),
+        );
+      }
+
+      final postText = data['text']?.toString() ?? '';
+      final photoUrl = data['photoUrl']?.toString() ?? '';
+
+      return Container(
+        width: double.infinity,
+        margin: const EdgeInsets.all(12),
+        padding: const EdgeInsets.all(14),
+        decoration: BoxDecoration(
+          color: Colors.grey.shade100,
+          borderRadius: BorderRadius.circular(16),
+          border: Border.all(color: Colors.grey.shade300),
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              children: [
+                const Icon(
+                  Icons.reply,
+                  color: Colors.red,
+                  size: 25,
+                ),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: Text(
+                    data['name']?.toString() ?? 'User',
+                    style: const TextStyle(
+                      fontWeight: FontWeight.bold,
+                      fontSize: 18,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+
+            const SizedBox(height: 12),
+
+            if (postText.isNotEmpty)
+              Text(
+                postText,
+                style: const TextStyle(
+                  fontSize: 17,
+                  height: 1.5,
+                ),
+              ),
+
+            if (photoUrl.isNotEmpty) ...[
+              const SizedBox(height: 12),
+              ClipRRect(
+                borderRadius: BorderRadius.circular(12),
+                child: Image.network(
+                  photoUrl,
+                  width: double.infinity,
+                  height: 190,
+                  fit: BoxFit.contain,
+                  errorBuilder: (_, __, ___) =>
+                      const Text('फोटो देखाउन सकिएन'),
                 ),
               ),
             ],
-          ),
-        );
-      },
-    );
+          ],
+        ),
+      );
+    },
+  );
   }
 
   Widget buildGhar() {
