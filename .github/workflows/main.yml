@@ -1,5 +1,6 @@
 
 
+
 name: Bichar Android Build
 
 on:
@@ -31,11 +32,40 @@ jobs:
       - name: Create Android Project
         run: flutter create . --platforms=android --project-name bichar
 
-      # 5. Verify Firebase Config
+      # 5. Set Android App Display Name
+      - name: Set Android App Display Name
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          import re
+
+          manifest = Path("android/app/src/main/AndroidManifest.xml")
+
+          if not manifest.exists():
+              raise SystemExit("AndroidManifest.xml भेटिएन।")
+
+          content = manifest.read_text()
+
+          updated, count = re.subn(
+              r'(<application\b[^>]*\bandroid:label=)"[^"]*"',
+              r'\1"Bichar"',
+              content,
+              count=1
+          )
+
+          if count != 1:
+              raise SystemExit("Android app label परिवर्तन गर्न सकिएन।")
+
+          manifest.write_text(updated)
+          print("Android App Name: Bichar")
+
+          PY
+
+      # 6. Verify Firebase Config
       - name: Verify Firebase Config
         run: test -f android/app/google-services.json
 
-      # 6. Configure Firebase
+      # 7. Configure Firebase
       - name: Configure Firebase
         run: |
           python3 - <<'PY'
@@ -68,7 +98,7 @@ jobs:
               app.write_text(content)
           PY
 
-      # 7. Configure Permanent Signing Key
+      # 8. Configure Permanent Signing Key
       - name: Configure Permanent Signing Key
         env:
           KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
@@ -104,13 +134,15 @@ jobs:
           }
 
           Path("android/key.properties").write_text(
-              "\n".join(f"{k}={escape(v)}" for k, v in values.items()) + "\n"
+              "\n".join(
+                  f"{k}={escape(v)}" for k, v in values.items()
+              ) + "\n"
           )
           PY
 
           test -s android/app/bichar-release.jks
 
-      # 8. Configure Release Signing and Version
+      # 9. Configure Release Signing and Version
       - name: Configure Release Signing and Version
         run: |
           python3 - <<'PY'
@@ -130,7 +162,14 @@ jobs:
           '''
 
           if "val keystoreProperties =" not in content:
-              content = content.replace("android {", signing + "android {", 1)
+              if "android {" not in content:
+                  raise SystemExit("android block भेटिएन।")
+
+              content = content.replace(
+                  "android {",
+                  signing + "android {",
+                  1
+              )
 
           signing_config = '''
               signingConfigs {
@@ -145,6 +184,9 @@ jobs:
           '''
 
           if 'create("release")' not in content:
+              if "    buildTypes {" not in content:
+                  raise SystemExit("buildTypes block भेटिएन।")
+
               content = content.replace(
                   "    buildTypes {",
                   signing_config + "    buildTypes {",
@@ -170,33 +212,35 @@ jobs:
               props_content += "\nandroid.newDsl=false\n"
 
           props.write_text(props_content)
+
+          print("Release signing configured.")
           PY
 
-      # 9. Restore Bichar Code
+      # 10. Restore Bichar Code
       - name: Restore Bichar Code
         run: cp /tmp/bichar_main.dart lib/main.dart
 
-      # 10. Verify Bichar Code
+      # 11. Verify Bichar Code
       - name: Verify Bichar Code
         run: test -s lib/main.dart
 
-      # 11. Get Dependencies
+      # 12. Get Dependencies
       - name: Get Dependencies
         run: flutter pub get
 
-      # 12. Generate Launcher Icons
+      # 13. Generate Launcher Icons
       - name: Generate Launcher Icons
         run: dart run flutter_launcher_icons
 
-      # 13. Build APK
+      # 14. Build APK
       - name: Build APK
         run: flutter build apk --release
 
-      # 14. Verify APK
+      # 15. Verify APK
       - name: Verify APK
         run: test -s build/app/outputs/flutter-apk/app-release.apk
 
-      # 15. Upload APK
+      # 16. Upload APK
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
@@ -204,6 +248,7 @@ jobs:
           path: build/app/outputs/flutter-apk/app-release.apk
           if-no-files-found: error
           retention-days: 14
+
           
           
           
