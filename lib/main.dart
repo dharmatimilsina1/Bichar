@@ -1042,181 +1042,272 @@ if (selectedImage != null) {
   );
   }
 
-  Widget buildGhar() {
-    final user = FirebaseAuth.instance.currentUser;
-    final isTypingOpinion = composerVisible && isOpinion;
-    return Column(
-      children: [
-        Padding(
-          padding: const EdgeInsets.fromLTRB(12, 5, 12, 1),
-          child: Row(
-            children: [
-              ClipOval(
-                child: Image.asset(
-                  'assets/images/logo (1).jpg', width: 42, height: 42, fit: BoxFit.cover,
-                  errorBuilder: (_, __, ___) => const CircleAvatar(radius: 21, child: Icon(Icons.forum)),
-                ),
-              ),
-              const SizedBox(width: 9),
-              const Text('Bichar', style: TextStyle(fontSize: 25, fontWeight: FontWeight.bold)),
-              const Spacer(),
-              Transform.translate(
-  offset: const Offset(0, 12),
-  child: Column(
-    mainAxisSize: MainAxisSize.min,
-    children: [
-      IconButton(
-        visualDensity: VisualDensity.compact,
-        tooltip: 'Settings',
-        onPressed: () => Navigator.push(
-          context,
-          MaterialPageRoute(
-            builder: (_) => const SettingsPage(),
-          ),
-        ),
-        icon: const Icon(
-          Icons.settings_outlined,
-          size: 26,
-        ),
-      ),
-      InkWell(
-        borderRadius: BorderRadius.circular(24),
-        onTap: () => Navigator.push(
-          context,
-          MaterialPageRoute(
-            builder: (_) => SamvadPage(),
-          ),
-        ),
-        child: SizedBox(
-          width: 40,
-          height: 40,
-          child: Stack(
-            alignment: Alignment.center,
-            children: [
-              Container(
-                width: 38,
-                height: 38,
-                decoration: BoxDecoration(
-                  shape: BoxShape.circle,
-                  border: Border.all(
-                    color: const Color(0xFFE50914),
-                    width: 2,
-                  ),
-                ),
-              ),
-              Positioned(
-                right: 7,
-                bottom: 9,
-                child: Container(
-                  width: 19,
-                  height: 15,
-                  decoration: BoxDecoration(
-                    color: const Color(0xFF1565C0),
-                    borderRadius: BorderRadius.circular(10),
-                  ),
-                  child: const Center(
-                    child: Icon(
-                      Icons.more_horiz,
-                      color: Colors.white,
-                      size: 13,
-                    ),
-                  ),
-                ),
-              ),
-              Positioned(
-                left: 7,
-                top: 9,
-                child: Container(
-                  width: 21,
-                  height: 16,
-                  decoration: BoxDecoration(
-                    color: const Color(0xFFE50914),
-                    borderRadius: BorderRadius.circular(10),
-                  ),
-                  child: const Center(
-                    child: Icon(
-                      Icons.more_horiz,
-                      color: Colors.white,
-                      size: 14,
-                    ),
-                  ),
-                ),
-              ),
-            ],
-          ),
-        ),
-      ),
-    ],
-  ),
-),
-                
-        if (isTypingOpinion) ...[
-  Expanded(
-    child: SingleChildScrollView(
-      keyboardDismissBehavior:
-          ScrollViewKeyboardDismissBehavior.onDrag,
-      child: buildOpinionPostPreview(),
-    ),
-  ),
+  
+Widget buildGhar() {
+  final user = FirebaseAuth.instance.currentUser;
+  final isTypingOpinion = composerVisible && isOpinion;
 
-  SafeArea(
-    top: false,
-    child: buildComposer(),
-  ),
-] else ...[
-          Padding(
-            padding: const EdgeInsets.fromLTRB(14, 2, 14, 7),
-            child: Align(
-              alignment: Alignment.centerLeft,
-              child: Text('Welcome, ${user?.displayName ?? 'User'}', style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
+  return Column(
+    children: [
+      Padding(
+        padding: const EdgeInsets.fromLTRB(12, 5, 12, 1),
+        child: Row(
+          children: [
+            ClipOval(
+              child: Image.asset(
+                'assets/images/logo (1).jpg',
+                width: 42,
+                height: 42,
+                fit: BoxFit.cover,
+                errorBuilder: (_, __, ___) =>
+                    const CircleAvatar(
+                  radius: 21,
+                  child: Icon(Icons.forum),
+                ),
+              ),
             ),
+            const SizedBox(width: 9),
+            const Text(
+              'Bichar',
+              style: TextStyle(
+                fontSize: 25,
+                fontWeight: FontWeight.bold,
+              ),
+            ),
+            const Spacer(),
+
+            // Settings र Samvad आइकन
+            Transform.translate(
+              offset: const Offset(0, 12),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  IconButton(
+                    visualDensity: VisualDensity.compact,
+                    tooltip: 'Settings',
+                    onPressed: () {
+                      Navigator.push(
+                        context,
+                        MaterialPageRoute(
+                          builder: (_) => const SettingsPage(),
+                        ),
+                      );
+                    },
+                    icon: const Icon(
+                      Icons.settings_outlined,
+                      size: 26,
+                    ),
+                  ),
+                  InkWell(
+                    borderRadius: BorderRadius.circular(24),
+                    onTap: () {
+                      Navigator.push(
+                        context,
+                        MaterialPageRoute(
+                          builder: (_) => SamvadPage(),
+                        ),
+                      );
+                    },
+                    child: SizedBox(
+                      width: 40,
+                      height: 40,
+                      child: Stack(
+                        alignment: Alignment.center,
+                        children: [
+                          Container(
+                            width: 38,
+                            height: 38,
+                            decoration: BoxDecoration(
+                              shape: BoxShape.circle,
+                              border: Border.all(
+                                color: const Color(0xFFE50914),
+                                width: 2,
+                              ),
+                            ),
+                          ),
+                          Positioned(
+                            right: 7,
+                            bottom: 9,
+                            child: Container(
+                              width: 19,
+                              height: 15,
+                              decoration: BoxDecoration(
+                                color: const Color(0xFF1565C0),
+                                borderRadius:
+                                    BorderRadius.circular(10),
+                              ),
+                              child: const Center(
+                                child: Icon(
+                                  Icons.more_horiz,
+                                  color: Colors.white,
+                                  size: 13,
+                                ),
+                              ),
+                            ),
+                          ),
+                          Positioned(
+                            left: 7,
+                            top: 9,
+                            child: Container(
+                              width: 21,
+                              height: 16,
+                              decoration: BoxDecoration(
+                                color: const Color(0xFFE50914),
+                                borderRadius:
+                                    BorderRadius.circular(10),
+                              ),
+                              child: const Center(
+                                child: Icon(
+                                  Icons.more_horiz,
+                                  color: Colors.white,
+                                  size: 14,
+                                ),
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ),
+      ),
+
+      if (isTypingOpinion) ...[
+        Expanded(
+          child: SingleChildScrollView(
+            keyboardDismissBehavior:
+                ScrollViewKeyboardDismissBehavior.onDrag,
+            child: buildOpinionPostPreview(),
           ),
-          Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 12),
-            child: InkWell(
-              onTap: openComposer,
-              borderRadius: BorderRadius.circular(13),
-              child: Container(
-                width: double.infinity,
-                padding: const EdgeInsets.symmetric(horizontal: 13, vertical: 11),
-                decoration: BoxDecoration(color: Colors.grey.shade100, borderRadius: BorderRadius.circular(13), border: Border.all(color: Colors.grey.shade300)),
-                child: const Row(children: [Icon(Icons.edit, color: Colors.red, size: 22), SizedBox(width: 10), Expanded(child: Text('What is on your mind? Voice it...', style: TextStyle(color: Colors.grey, fontSize: 14))) ]),
+        ),
+        SafeArea(
+          top: false,
+          child: buildComposer(),
+        ),
+      ] else ...[
+        Padding(
+          padding: const EdgeInsets.fromLTRB(14, 2, 14, 7),
+          child: Align(
+            alignment: Alignment.centerLeft,
+            child: Text(
+              'Welcome, ${user?.displayName ?? 'User'}',
+              style: const TextStyle(
+                fontSize: 18,
+                fontWeight: FontWeight.bold,
               ),
             ),
           ),
-          if (composerVisible) buildComposer(),
-          const Padding(
-            padding: EdgeInsets.fromLTRB(14, 8, 14, 5),
-            child: Align(alignment: Alignment.centerLeft, child: Text('Voices', style: TextStyle(fontSize: 21, fontWeight: FontWeight.bold))),
-          ),
-          Expanded(
-            child: StreamBuilder<QuerySnapshot<Map<String, dynamic>>>(
-              stream: FirebaseFirestore.instance.collection('posts').orderBy('createdAt', descending: true).snapshots(),
-              builder: (context, snapshot) {
-                if (snapshot.connectionState == ConnectionState.waiting) return const Center(child: CircularProgressIndicator());
-                if (snapshot.hasError) return const Center(child: Text('पोस्ट लोड गर्न समस्या भयो।'));
-                final posts = snapshot.data?.docs ?? [];
-                if (posts.isEmpty) return const Center(child: Text('अहिलेसम्म कुनै Voice छैन।\nपहिलो विचार तपाईं राख्नुहोस्!', textAlign: TextAlign.center));
-                return ListView.builder(
-                  padding: const EdgeInsets.fromLTRB(10, 0, 10, 10),
-                  itemCount: posts.length,
-                  itemBuilder: (context, index) {
-                    final post = posts[index];
-                    return PostCard(
-                      post: post,
-                      onAgree: (agreedBy) => toggleAgree(post.reference, agreedBy),
-                      onOpinion: () => openOpinionComposer(post.id),
-                      onSpread: (text) => spreadPost(post.reference, text),
-                    );
-                  },
-                );
-              },
+        ),
+        Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 12),
+          child: InkWell(
+            onTap: openComposer,
+            borderRadius: BorderRadius.circular(13),
+            child: Container(
+              width: double.infinity,
+              padding: const EdgeInsets.symmetric(
+                horizontal: 13,
+                vertical: 11,
+              ),
+              decoration: BoxDecoration(
+                color: Colors.grey.shade100,
+                borderRadius: BorderRadius.circular(13),
+                border: Border.all(
+                  color: Colors.grey.shade300,
+                ),
+              ),
+              child: const Row(
+                children: [
+                  Icon(Icons.edit, color: Colors.red, size: 22),
+                  SizedBox(width: 10),
+                  Expanded(
+                    child: Text(
+                      'What is on your mind? Voice it...',
+                      style: TextStyle(
+                        color: Colors.grey,
+                        fontSize: 14,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
             ),
           ),
-        ],
+        ),
+        if (composerVisible) buildComposer(),
+        const Padding(
+          padding: EdgeInsets.fromLTRB(14, 8, 14, 5),
+          child: Align(
+            alignment: Alignment.centerLeft,
+            child: Text(
+              'Voices',
+              style: TextStyle(
+                fontSize: 21,
+                fontWeight: FontWeight.bold,
+              ),
+            ),
+          ),
+        ),
+        Expanded(
+          child: StreamBuilder<
+              QuerySnapshot<Map<String, dynamic>>>(
+            stream: FirebaseFirestore.instance
+                .collection('posts')
+                .orderBy('createdAt', descending: true)
+                .snapshots(),
+            builder: (context, snapshot) {
+              if (snapshot.connectionState ==
+                  ConnectionState.waiting) {
+                return const Center(
+                  child: CircularProgressIndicator(),
+                );
+              }
+
+              if (snapshot.hasError) {
+                return const Center(
+                  child: Text('पोस्ट लोड गर्न समस्या भयो।'),
+                );
+              }
+
+              final posts = snapshot.data?.docs ?? [];
+
+              if (posts.isEmpty) {
+                return const Center(
+                  child: Text(
+                    'अहिलेसम्म कुनै Voice छैन।\nपहिलो विचार तपाईं राख्नुहोस्!',
+                    textAlign: TextAlign.center,
+                  ),
+                );
+              }
+
+              return ListView.builder(
+                padding: const EdgeInsets.fromLTRB(10, 0, 10, 10),
+                itemCount: posts.length,
+                itemBuilder: (context, index) {
+                  final post = posts[index];
+
+                  return PostCard(
+                    post: post,
+                    onAgree: (agreedBy) =>
+                        toggleAgree(post.reference, agreedBy),
+                    onOpinion: () =>
+                        openOpinionComposer(post.id),
+                    onSpread: (text) =>
+                        spreadPost(post.reference, text),
+                  );
+                },
+              );
+            },
+          ),
+        ),
       ],
-    );
-  }
+    ],
+  );
+}
 
   Widget buildSelectedPage() {
     switch (selectedIndex) {
