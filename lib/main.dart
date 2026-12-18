@@ -1060,12 +1060,95 @@ if (selectedImage != null) {
               const SizedBox(width: 9),
               const Text('Bichar', style: TextStyle(fontSize: 25, fontWeight: FontWeight.bold)),
               const Spacer(),
-              Column(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  IconButton(
-                    visualDensity: VisualDensity.compact,
-                    tooltip: 'Settings',
+              Transform.translate(
+  offset: const Offset(0, 12),
+  child: Column(
+    mainAxisSize: MainAxisSize.min,
+    children: [
+      IconButton(
+        visualDensity: VisualDensity.compact,
+        tooltip: 'Settings',
+        onPressed: () => Navigator.push(
+          context,
+          MaterialPageRoute(
+            builder: (_) => const SettingsPage(),
+          ),
+        ),
+        icon: const Icon(
+          Icons.settings_outlined,
+          size: 26,
+        ),
+      ),
+      InkWell(
+        borderRadius: BorderRadius.circular(24),
+        onTap: () => Navigator.push(
+          context,
+          MaterialPageRoute(
+            builder: (_) => SamvadPage(),
+          ),
+        ),
+        child: SizedBox(
+          width: 40,
+          height: 40,
+          child: Stack(
+            alignment: Alignment.center,
+            children: [
+              Container(
+                width: 38,
+                height: 38,
+                decoration: BoxDecoration(
+                  shape: BoxShape.circle,
+                  border: Border.all(
+                    color: const Color(0xFFE50914),
+                    width: 2,
+                  ),
+                ),
+              ),
+              Positioned(
+                right: 7,
+                bottom: 9,
+                child: Container(
+                  width: 19,
+                  height: 15,
+                  decoration: BoxDecoration(
+                    color: const Color(0xFF1565C0),
+                    borderRadius: BorderRadius.circular(10),
+                  ),
+                  child: const Center(
+                    child: Icon(
+                      Icons.more_horiz,
+                      color: Colors.white,
+                      size: 13,
+                    ),
+                  ),
+                ),
+              ),
+              Positioned(
+                left: 7,
+                top: 9,
+                child: Container(
+                  width: 21,
+                  height: 16,
+                  decoration: BoxDecoration(
+                    color: const Color(0xFFE50914),
+                    borderRadius: BorderRadius.circular(10),
+                  ),
+                  child: const Center(
+                    child: Icon(
+                      Icons.more_horiz,
+                      color: Colors.white,
+                      size: 14,
+                    ),
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    ],
+  ),
+),
                     onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const SettingsPage())),
                     icon: const Icon(Icons.settings_outlined, size: 26),
                   ),
