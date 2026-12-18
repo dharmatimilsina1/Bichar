@@ -172,25 +172,6 @@ class _LoginPageState extends State<LoginPage> {
     );
   }
 
-  try {
-    await FirebaseFirestore.instance
-        .collection('notifications')
-        .doc(recipientUid)
-        .collection('items')
-        .add({
-      'type': type,
-      'fromUid': user.uid,
-      'fromName': user.displayName ?? 'User',
-      'message': message,
-      'postId': postId,
-      'isRead': false,
-      'createdAt': FieldValue.serverTimestamp(),
-    });
-  } catch (e) {
-    debugPrint('Notification error: $e');
-  }
-    }
-
   @override
   void dispose() {
     emailController.dispose();
