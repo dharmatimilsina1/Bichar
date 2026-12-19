@@ -1411,7 +1411,9 @@ Widget buildGhar() {
   }
 }
 
-// खण्ड ३: SAMVAD CHAT LIST र FOLLOWED USERS
+
+ // खण्ड ३: SAMVAD PAGE
+
 class SamvadPage extends StatefulWidget {
   SamvadPage({super.key});
 
@@ -1421,18 +1423,28 @@ class SamvadPage extends StatefulWidget {
 
 class _SamvadPageState extends State<SamvadPage> {
   final FirebaseFirestore db = FirebaseFirestore.instance;
+
   final TextEditingController searchController =
       TextEditingController();
 
   bool showNewChat = false;
   String searchText = '';
+  int selectedTab = 0;
+
+  static const Color red = Color(0xFFE50914);
+  static const Color blue = Color(0xFF1565C0);
+  static const Color dark = Color(0xFF101827);
 
   String get uid => FirebaseAuth.instance.currentUser!.uid;
+
+  // 1. CONVERSATION ID
 
   String conversationId(String otherUid) {
     final ids = [uid, otherUid]..sort();
     return '${ids[0]}_${ids[1]}';
   }
+
+  // 2. OPEN CHAT
 
   Future<void> openChat(
     BuildContext context,
@@ -1475,33 +1487,28 @@ class _SamvadPageState extends State<SamvadPage> {
     }
   }
 
-  Widget userTile(
-    BuildContext context,
-    String otherUid,
-  ) {
+  // 3. USER TILE
+
+  Widget userTile(BuildContext context, String otherUid) {
     return FutureBuilder<DocumentSnapshot<Map<String, dynamic>>>(
       future: db.collection('publicProfiles').doc(otherUid).get(),
       builder: (context, snapshot) {
         if (!snapshot.hasData) {
           return const ListTile(
-            leading: CircleAvatar(
-              child: Icon(Icons.person),
-            ),
+            leading: CircleAvatar(child: Icon(Icons.person)),
             title: Text('लोड हुँदैछ...'),
           );
         }
 
         final data = snapshot.data!.data();
 
-        if (data == null) {
-          return const SizedBox.shrink();
-        }
+        if (data == null) return const SizedBox.shrink();
 
-        final name = data['name'] ?? 'User';
-        final photoUrl = data['photoUrl'] ?? '';
+        final name = (data['name'] ?? 'User').toString();
+        final photoUrl = (data['photoUrl'] ?? '').toString();
 
         if (searchText.isNotEmpty &&
-            !name.toString().toLowerCase().contains(
+            !name.toLowerCase().contains(
               searchText.toLowerCase(),
             )) {
           return const SizedBox.shrink();
@@ -1509,31 +1516,33 @@ class _SamvadPageState extends State<SamvadPage> {
 
         return ListTile(
           leading: CircleAvatar(
-            backgroundImage: photoUrl.toString().isNotEmpty
-                ? NetworkImage(photoUrl)
-                : null,
-            child: photoUrl.toString().isEmpty
+            backgroundImage:
+                photoUrl.isNotEmpty ? NetworkImage(photoUrl) : null,
+            child: photoUrl.isEmpty
                 ? const Icon(Icons.person)
                 : null,
           ),
           title: Text(
             name,
-            style: const TextStyle(
-              fontWeight: FontWeight.bold,
-            ),
+            style: const TextStyle(fontWeight: FontWeight.bold),
           ),
           subtitle: const Text('Follow गरेको प्रयोगकर्ता'),
           trailing: const Icon(
             Icons.chat_bubble_outline,
-            color: Colors.red,
+            color: red,
           ),
-          onTap: () {
-            openChat(context, otherUid, name, photoUrl);
-          },
+          onTap: () => openChat(
+            context,
+            otherUid,
+            name,
+            photoUrl,
+          ),
         );
       },
     );
   }
+
+  // 4. NEW CHAT / CONTACTS
 
   Widget buildNewChat() {
     return Column(
@@ -1543,15 +1552,16 @@ class _SamvadPageState extends State<SamvadPage> {
           child: TextField(
             controller: searchController,
             onChanged: (value) {
-              setState(() {
-                searchText = value;
-              });
+              setState(() => searchText = value);
             },
             decoration: InputDecoration(
               hintText: 'प्रयोगकर्ता खोज्नुहोस्...',
               prefixIcon: const Icon(Icons.search),
+              filled: true,
+              fillColor: Colors.grey.shade100,
               border: OutlineInputBorder(
                 borderRadius: BorderRadius.circular(14),
+                borderSide: BorderSide.none,
               ),
             ),
           ),
@@ -1603,7 +1613,8 @@ class _SamvadPageState extends State<SamvadPage> {
     );
   }
 
-  
+  // 5. CHAT LIST
+
   Widget buildChatList() {
     return StreamBuilder<QuerySnapshot<Map<String, dynamic>>>(
       stream: db
@@ -1716,6 +1727,13 @@ class _SamvadPageState extends State<SamvadPage> {
                   ''
                 ).toString();
 
+                if (searchText.isNotEmpty &&
+                    !name.toLowerCase().contains(
+                      searchText.toLowerCase(),
+                    )) {
+                  return const SizedBox.shrink();
+                }
+
                 return ListTile(
                   leading: CircleAvatar(
                     backgroundImage: photoUrl.isNotEmpty
@@ -1740,14 +1758,12 @@ class _SamvadPageState extends State<SamvadPage> {
                     Icons.arrow_forward_ios,
                     size: 16,
                   ),
-                  onTap: () {
-                    openChat(
-                      context,
-                      otherUid,
-                      name,
-                      photoUrl,
-                    );
-                  },
+                  onTap: () => openChat(
+                    context,
+                    otherUid,
+                    name,
+                    photoUrl,
+                  ),
                 );
               },
             );
@@ -1757,7 +1773,192 @@ class _SamvadPageState extends State<SamvadPage> {
     );
   }
 
-    
+  // 6. SEARCH BAR
+
+  Widget buildSearchBar() {
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(14, 12, 14, 8),
+      child: TextField(
+        controller: searchController,
+        onChanged: (value) {
+          setState(() => searchText = value);
+        },
+        decoration: InputDecoration(
+          hintText: 'संवाद खोज्नुहोस्...',
+          prefixIcon: const Icon(Icons.search),
+          filled: true,
+          fillColor: Colors.grey.shade100,
+          contentPadding: const EdgeInsets.symmetric(
+            vertical: 10,
+            horizontal: 15,
+          ),
+          border: OutlineInputBorder(
+            borderRadius: BorderRadius.circular(16),
+            borderSide: BorderSide.none,
+          ),
+        ),
+      ),
+    );
+  }
+
+  // 7. GRADIENT NEW CHAT ICON
+
+  Widget buildNewChatIcon() {
+    return InkWell(
+      borderRadius: BorderRadius.circular(15),
+      onTap: () {
+        setState(() {
+          showNewChat = !showNewChat;
+          selectedTab = showNewChat ? 2 : 0;
+          searchText = '';
+          searchController.clear();
+        });
+      },
+      child: Container(
+        width: 43,
+        height: 43,
+        decoration: BoxDecoration(
+          borderRadius: BorderRadius.circular(14),
+          gradient: const LinearGradient(
+            colors: [red, Color(0xFF8E24AA), blue],
+            begin: Alignment.topLeft,
+            end: Alignment.bottomRight,
+          ),
+          boxShadow: [
+            BoxShadow(
+              color: blue.withOpacity(0.25),
+              blurRadius: 9,
+              spreadRadius: 1,
+            ),
+          ],
+        ),
+        child: const Center(
+          child: Icon(
+            Icons.add_comment_rounded,
+            color: Colors.white,
+            size: 25,
+          ),
+        ),
+      ),
+    );
+  }
+
+  // 8. BOTTOM NAVIGATION ITEM
+
+  Widget navItem(
+    IconData icon,
+    String label,
+    int index,
+  ) {
+    final active = selectedTab == index;
+
+    return Expanded(
+      child: InkWell(
+        onTap: () {
+          FocusScope.of(context).unfocus();
+
+          if (index == 4) {
+            Navigator.push(
+              context,
+              MaterialPageRoute(
+                builder: (_) => SettingsPage(),
+              ),
+            );
+            return;
+          }
+
+          setState(() {
+            selectedTab = index;
+            showNewChat = index == 2 || index == 3;
+            searchText = '';
+            searchController.clear();
+          });
+        },
+        child: SizedBox(
+          height: 66,
+          child: Column(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              if (index == 2)
+                Container(
+                  width: 49,
+                  height: 49,
+                  margin: const EdgeInsets.only(bottom: 2),
+                  decoration: BoxDecoration(
+                    shape: BoxShape.circle,
+                    gradient: const LinearGradient(
+                      colors: [red, Color(0xFF8E24AA), blue],
+                      begin: Alignment.topLeft,
+                      end: Alignment.bottomRight,
+                    ),
+                    boxShadow: [
+                      BoxShadow(
+                        color: red.withOpacity(0.25),
+                        blurRadius: 12,
+                      ),
+                    ],
+                  ),
+                  child: const Icon(
+                    Icons.add_comment_rounded,
+                    color: Colors.white,
+                    size: 25,
+                  ),
+                )
+              else
+                Icon(
+                  icon,
+                  color: active ? red : Colors.white,
+                  size: 23,
+                ),
+              if (index != 2)
+                const SizedBox(height: 3),
+              Text(
+                label,
+                style: TextStyle(
+                  fontSize: 10,
+                  color: active ? Colors.white : Colors.white70,
+                  fontWeight:
+                      active ? FontWeight.bold : FontWeight.normal,
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  // 9. BOTTOM NAVIGATION BAR
+
+  Widget buildBottomBar() {
+    return Container(
+      height: 76,
+      decoration: const BoxDecoration(
+        color: dark,
+        borderRadius: BorderRadius.vertical(
+          top: Radius.circular(23),
+        ),
+        border: Border(
+          top: BorderSide(
+            color: Color(0xFF263B5A),
+            width: 1.5,
+          ),
+        ),
+      ),
+      child: Row(
+        children: [
+          navItem(Icons.chat_bubble_rounded, 'Chats', 0),
+          navItem(Icons.call_rounded, 'Calls', 1),
+          navItem(Icons.add_comment_rounded, 'New Chat', 2),
+          navItem(Icons.contacts_rounded, 'Contacts', 3),
+          navItem(Icons.settings_rounded, 'Settings', 4),
+        ],
+      ),
+    );
+  }
+
+  // 10. MAIN BUILD
+
   @override
   void dispose() {
     searchController.dispose();
@@ -1767,33 +1968,51 @@ class _SamvadPageState extends State<SamvadPage> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
+      backgroundColor: Colors.white,
       appBar: AppBar(
+        automaticallyImplyLeading: false,
         backgroundColor: Colors.black,
         foregroundColor: Colors.white,
-        title: Text(
-          showNewChat ? 'New Chat' : 'Samvad',
+        elevation: 0,
+        title: const Text(
+          'Samvad',
+          style: TextStyle(
+            fontWeight: FontWeight.bold,
+            fontSize: 22,
+          ),
         ),
         actions: [
-          IconButton(
-            tooltip: showNewChat ? 'Chat List' : 'New Chat',
-            onPressed: () {
-              setState(() {
-                showNewChat = !showNewChat;
-                searchText = '';
-                searchController.clear();
-              });
-            },
-            icon: Icon(
-              showNewChat ? Icons.arrow_back : Icons.add_comment,
-              color: Colors.red,
-            ),
+          Padding(
+            padding: const EdgeInsets.only(right: 12),
+            child: Center(child: buildNewChatIcon()),
           ),
         ],
       ),
-      body: showNewChat ? buildNewChat() : buildChatList(),
+      body: selectedTab == 1
+          ? const Center(
+              child: Text(
+                'Calls सुविधा चाँडै उपलब्ध हुनेछ।',
+                style: TextStyle(fontSize: 16),
+              ),
+            )
+          : Column(
+              children: [
+                if (!showNewChat) buildSearchBar(),
+                Expanded(
+                  child: showNewChat
+                      ? buildNewChat()
+                      : buildChatList(),
+                ),
+              ],
+            ),
+      bottomNavigationBar:
+          MediaQuery.of(context).viewInsets.bottom > 0
+              ? null
+              : buildBottomBar(),
     );
   }
 }
+
 
 // खण्ड ४: SAMVAD REAL-TIME CHAT
 class SamvadChatPage extends StatefulWidget {
