@@ -1930,9 +1930,13 @@ class _SamvadPageState extends State<SamvadPage> {
 
   // 9. BOTTOM NAVIGATION BAR
 
-  Widget buildBottomBar() {
-    return Container(
+  
+Widget buildBottomBar() {
+  return SafeArea(
+    top: false,
+    child: Container(
       height: 76,
+      margin: const EdgeInsets.only(bottom: 4),
       decoration: const BoxDecoration(
         color: dark,
         borderRadius: BorderRadius.vertical(
@@ -1954,8 +1958,10 @@ class _SamvadPageState extends State<SamvadPage> {
           navItem(Icons.settings_rounded, 'Settings', 4),
         ],
       ),
-    );
-  }
+    ),
+  );
+}
+
 
   // 10. MAIN BUILD
 
