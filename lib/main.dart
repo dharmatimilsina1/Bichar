@@ -1615,163 +1615,166 @@ class _SamvadPageState extends State<SamvadPage> {
 
   // 5. CHAT LIST
 
-  Widget buildChatList() {
-    return StreamBuilder<QuerySnapshot<Map<String, dynamic>>>(
-      stream: db
-          .collection('conversations')
-          .where('members', arrayContains: uid)
-          .snapshots(),
-      builder: (context, snapshot) {
-        if (snapshot.connectionState == ConnectionState.waiting) {
-          return const Center(
-            child: CircularProgressIndicator(),
-          );
-        }
-
-        if (snapshot.hasError) {
-          return const Center(
-            child: Text('Chat लोड गर्न समस्या भयो।'),
-          );
-        }
-
-        final chats = snapshot.data?.docs.toList() ?? [];
-
-        chats.sort((a, b) {
-          final aTime =
-              a.data()['lastMessageAt'] ?? a.data()['createdAt'];
-          final bTime =
-              b.data()['lastMessageAt'] ?? b.data()['createdAt'];
-
-          if (aTime is Timestamp && bTime is Timestamp) {
-            return bTime.compareTo(aTime);
-          }
-          if (aTime is Timestamp) return -1;
-          if (bTime is Timestamp) return 1;
-          return 0;
-        });
-
-        if (chats.isEmpty) {
-          return const Center(
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Icon(
-                  Icons.chat_bubble_outline,
-                  size: 55,
-                  color: Colors.grey,
-                ),
-                SizedBox(height: 12),
-                Text(
-                  'अहिलेसम्म कुनै संवाद छैन।',
-                  style: TextStyle(fontSize: 16),
-                ),
-                Text('New Chat थिचेर संवाद सुरु गर्नुहोस्।'),
-              ],
-            ),
-          );
-        }
-
-        return ListView.builder(
-          itemCount: chats.length,
-          itemBuilder: (context, index) {
-            final data = chats[index].data();
-
-            final members = List<String>.from(
-              data['members'] ?? [],
-            );
-
-            final otherUid = members.firstWhere(
-              (id) => id != uid,
-              orElse: () => '',
-            );
-
-            if (otherUid.isEmpty) {
-              return const SizedBox.shrink();
-            }
-
-            return FutureBuilder<
-                List<DocumentSnapshot<Map<String, dynamic>>>>(
-              future: Future.wait([
-                db.collection('publicProfiles').doc(otherUid).get(),
-                db.collection('users').doc(otherUid).get(),
-              ]),
-              builder: (context, profileSnapshot) {
-                if (!profileSnapshot.hasData) {
-                  return const ListTile(
-                    title: Text('लोड हुँदैछ...'),
-                  );
-                }
-
-                if (profileSnapshot.hasError) {
-                  return const ListTile(
-                    title: Text('प्रोफाइल लोड गर्न समस्या भयो।'),
-                  );
-                }
-
-                final publicProfile =
-                    profileSnapshot.data![0].data() ?? {};
-
-                final userProfile =
-                    profileSnapshot.data![1].data() ?? {};
-
-                final name = (
-                  publicProfile['name'] ??
-                  userProfile['name'] ??
-                  userProfile['displayName'] ??
-                  'नाम उपलब्ध छैन'
-                ).toString();
-
-                final photoUrl = (
-                  publicProfile['photoUrl'] ??
-                  userProfile['photoUrl'] ??
-                  ''
-                ).toString();
-
-                if (searchText.isNotEmpty &&
-                    !name.toLowerCase().contains(
-                      searchText.toLowerCase(),
-                    )) {
-                  return const SizedBox.shrink();
-                }
-
-                return ListTile(
-                  leading: CircleAvatar(
-                    backgroundImage: photoUrl.isNotEmpty
-                        ? NetworkImage(photoUrl)
-                        : null,
-                    child: photoUrl.isEmpty
-                        ? const Icon(Icons.person)
-                        : null,
-                  ),
-                  title: Text(
-                    name,
-                    style: const TextStyle(
-                      fontWeight: FontWeight.bold,
-                    ),
-                  ),
-                  subtitle: Text(
-                    data['lastMessage'] ?? 'संवाद सुरु गर्नुहोस्',
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                  ),
-                  trailing: const Icon(
-                    Icons.arrow_forward_ios,
-                    size: 16,
-                  ),
-                  onTap: () => openChat(
-                    context,
-                    otherUid,
-                    name,
-                    photoUrl,
-                  ),
-                );
-              },
-            );
-          },
+  
+Widget buildChatList() {
+  return StreamBuilder<QuerySnapshot<Map<String, dynamic>>>(
+    stream: db
+        .collection('conversations')
+        .where('members', arrayContains: uid)
+        .snapshots(),
+    builder: (context, snapshot) {
+      if (snapshot.hasError) {
+        return const Center(
+          child: Text('Chat लोड गर्न समस्या भयो।'),
         );
-      },
-    );
-  }
+      }
+
+      if (snapshot.connectionState == ConnectionState.waiting) {
+        return const Center(
+          child: CircularProgressIndicator(),
+        );
+      }
+
+      final chats = snapshot.data?.docs.toList() ?? [];
+
+      chats.sort((a, b) {
+        final aTime =
+            a.data()['lastMessageAt'] ?? a.data()['createdAt'];
+        final bTime =
+            b.data()['lastMessageAt'] ?? b.data()['createdAt'];
+
+        if (aTime is Timestamp && bTime is Timestamp) {
+          return bTime.compareTo(aTime);
+        }
+        if (aTime is Timestamp) return -1;
+        if (bTime is Timestamp) return 1;
+        return 0;
+      });
+
+      if (chats.isEmpty) {
+        return const Center(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Icon(
+                Icons.chat_bubble_outline,
+                size: 55,
+                color: Colors.grey,
+              ),
+              SizedBox(height: 12),
+              Text(
+                'अहिलेसम्म कुनै संवाद छैन।',
+                style: TextStyle(fontSize: 16),
+              ),
+              Text('New Chat थिचेर संवाद सुरु गर्नुहोस्।'),
+            ],
+          ),
+        );
+      }
+
+      return ListView.builder(
+        itemCount: chats.length,
+        itemBuilder: (context, index) {
+          final data = chats[index].data();
+
+          final members = List<String>.from(
+            data['members'] ?? [],
+          );
+
+          final otherUid = members.firstWhere(
+            (id) => id != uid,
+            orElse: () => '',
+          );
+
+          if (otherUid.isEmpty) {
+            return const SizedBox.shrink();
+          }
+
+          return FutureBuilder<
+              List<DocumentSnapshot<Map<String, dynamic>>>>(
+            future: Future.wait([
+              db.collection('publicProfiles').doc(otherUid).get(),
+              db.collection('users').doc(otherUid).get(),
+            ]),
+            builder: (context, profileSnapshot) {
+              if (profileSnapshot.hasError) {
+                return const ListTile(
+                  title: Text('प्रोफाइल लोड गर्न समस्या भयो।'),
+                );
+              }
+
+              if (profileSnapshot.connectionState ==
+                  ConnectionState.waiting) {
+                return const ListTile(
+                  title: Text('लोड हुँदैछ...'),
+                );
+              }
+
+              final publicProfile =
+                  profileSnapshot.data![0].data() ?? {};
+
+              final userProfile =
+                  profileSnapshot.data![1].data() ?? {};
+
+              final name = (
+                publicProfile['name'] ??
+                userProfile['name'] ??
+                userProfile['displayName'] ??
+                'नाम उपलब्ध छैन'
+              ).toString();
+
+              final photoUrl = (
+                publicProfile['photoUrl'] ??
+                userProfile['photoUrl'] ??
+                ''
+              ).toString();
+
+              if (searchText.isNotEmpty &&
+                  !name.toLowerCase().contains(
+                    searchText.toLowerCase(),
+                  )) {
+                return const SizedBox.shrink();
+              }
+
+              return ListTile(
+                leading: CircleAvatar(
+                  backgroundImage: photoUrl.isNotEmpty
+                      ? NetworkImage(photoUrl)
+                      : null,
+                  child: photoUrl.isEmpty
+                      ? const Icon(Icons.person)
+                      : null,
+                ),
+                title: Text(
+                  name,
+                  style: const TextStyle(
+                    fontWeight: FontWeight.bold,
+                  ),
+                ),
+                subtitle: Text(
+                  data['lastMessage'] ?? 'संवाद सुरु गर्नुहोस्',
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                ),
+                trailing: const Icon(
+                  Icons.arrow_forward_ios,
+                  size: 16,
+                ),
+                onTap: () => openChat(
+                  context,
+                  otherUid,
+                  name,
+                  photoUrl,
+                ),
+              );
+            },
+          );
+        },
+      );
+    },
+  );
+}
+
 
   // 6. SEARCH BAR
 
