@@ -1806,45 +1806,36 @@ Widget buildChatList() {
 
   // 7. GRADIENT NEW CHAT ICON
 
-  Widget buildNewChatIcon() {
-    return InkWell(
-      borderRadius: BorderRadius.circular(15),
-      onTap: () {
-        setState(() {
-          showNewChat = !showNewChat;
-          selectedTab = showNewChat ? 2 : 0;
-          searchText = '';
-          searchController.clear();
-        });
-      },
-      child: Container(
-        width: 43,
-        height: 43,
-        decoration: BoxDecoration(
-          borderRadius: BorderRadius.circular(14),
-          gradient: const LinearGradient(
-            colors: [red, Color(0xFF8E24AA), blue],
-            begin: Alignment.topLeft,
-            end: Alignment.bottomRight,
-          ),
-          boxShadow: [
-            BoxShadow(
-              color: blue.withOpacity(0.25),
-              blurRadius: 9,
-              spreadRadius: 1,
-            ),
-          ],
-        ),
-        child: const Center(
-          child: Icon(
-            Icons.add_comment_rounded,
-            color: Colors.white,
-            size: 25,
-          ),
-        ),
+  
+Widget buildNewChatIcon() {
+  return Container(
+    width: 43,
+    height: 43,
+    decoration: BoxDecoration(
+      borderRadius: BorderRadius.circular(14),
+      gradient: const LinearGradient(
+        colors: [red, Color(0xFF8E24AA), blue],
+        begin: Alignment.topLeft,
+        end: Alignment.bottomRight,
       ),
-    );
-  }
+      boxShadow: [
+        BoxShadow(
+          color: blue.withOpacity(0.25),
+          blurRadius: 9,
+          spreadRadius: 1,
+        ),
+      ],
+    ),
+    child: const Center(
+      child: Icon(
+        Icons.add_comment_rounded,
+        color: Colors.white,
+        size: 25,
+      ),
+    ),
+  );
+}
+
 
   // 8. BOTTOM NAVIGATION ITEM
 
